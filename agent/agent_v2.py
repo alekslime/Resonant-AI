@@ -16,6 +16,8 @@ Two backends, chosen in .env:
                          (uses your LiveKit credits). The VAD stays Silero, which runs here for free.
     HOSTED_STT=deepgram/nova-3   HOSTED_LLM=openai/gpt-4.1-mini   HOSTED_TTS=cartesia/sonic-3
     HOSTED_TTS_VOICE=            (optional: a voice id from LiveKit's voice list)
+VOICE_LANGUAGE=sq   Albanian: she listens and answers in Albanian. This always uses the hosted backend
+                    (Kokoro has no Albanian voice). Spoken screen commands and the voice quiz are English-only for now.
 Needs: pip install -U "livekit-agents[silero]" livekit-plugins-openai   (tested with livekit-agents 1.9.0)
 It reads the same .env as agent.py. agent.py's helpers are imported, so keep both files together.
 """
@@ -23,7 +25,9 @@ import asyncio
 import json
 import logging
 import os
+import re
 import socket
+import unicodedata
 import time
 
 import httpx
@@ -48,11 +52,41 @@ log = logging.getLogger("resonant-agent-v2")
 
 MAX_HISTORY_ITEMS = 24
 MIN_UTTERANCE_S = 0.5
-HOSTED = os.getenv("VOICE_BACKEND", "local").strip().lower() == "hosted"
-HOSTED_STT = os.getenv("HOSTED_STT", "deepgram/nova-3")
-HOSTED_LLM = os.getenv("HOSTED_LLM", "openai/gpt-4.1-mini")
-HOSTED_TTS = os.getenv("HOSTED_TTS", "cartesia/sonic-3")
-HOSTED_TTS_VOICE = os.getenv("HOSTED_TTS_VOICE", "").strip()
+ALBANIAN = os.getenv("VOICE_LANGUAGE", "en").strip().lower() in ("sq", "al", "albanian", "shqip")
+LANG = "sq" if ALBANIAN else "en"
+HOSTED = ALBANIAN or os.getenv("VOICE_BACKEND", "local").strip().lower() == "hosted"
+# Albanian: Cartesia Ink Whisper and Inworld TTS 2 are the LiveKit Inference models that list it.
+HOSTED_STT = os.getenv("HOSTED_STT") or ("cartesia/ink-whisper" if ALBANIAN else "deepgram/nova-3")
+HOSTED_LLM = os.getenv("HOSTED_LLM") or "openai/gpt-4.1-mini"
+HOSTED_TTS = os.getenv("HOSTED_TTS") or ("inworld/inworld-tts-2-flash" if ALBANIAN else "cartesia/sonic-3")
+HOSTED_TTS_VOICE = (os.getenv("HOSTED_TTS_VOICE") or ("Ashley" if ALBANIAN else "")).strip()
+
+ALBANIAN_NOTE = (
+    " The student speaks Albanian. Always answer in Albanian (shqip), in simple, natural spoken Albanian, "
+    "even if the question or their material is in another language, unless they ask for another language."
+)
+# Spoken stop / continue / repeat in Albanian, compared without accents (the transcript may drop the ë and ç).
+SQ_STOP = {"ndalo", "ndalu", "ndaloje", "mjaft", "mjaft tani", "prit", "hesht", "heshtje", "mos fol", "harroje", "anulo"}
+SQ_CONTINUE = {"vazhdo", "vazhdo te lutem", "vazhdo me tej", "po vazhdo", "ec me tej", "me tej"}
+SQ_REPEAT = {"perserite", "perserite te lutem", "thuaje perseri", "thuaje edhe nje here", "edhe nje here", "perseri", "nje here tjeter"}
+
+
+def fold(text: str) -> str:
+    """Lower case, no accents, no punctuation: 'Përsërite, të lutem!' -> 'perserite te lutem'."""
+    t = unicodedata.normalize("NFKD", text.lower())
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    return " ".join(re.sub(r"[^a-z ]", " ", t).split())
+
+
+def ask_for(text: str) -> str:
+    """What the model is told for 'continue' / 'repeat' (in either language), else the text itself."""
+    if ALBANIAN:
+        f = fold(text)
+        if f in SQ_CONTINUE:
+            return "Continue exactly from where you stopped. Do not repeat what you already said."
+        if f in SQ_REPEAT:
+            return "Say your last answer again, in simpler words."
+    return tutor_ask(text)
 
 
 # ---- the phone: state, captions and commands go out as participant attributes -----------------
@@ -211,7 +245,7 @@ async def tap_sentences(text, on_sentence):
 # ---- the tutor ---------------------------------------------------------------------------------
 class Tutor(Agent):
     def __init__(self, phone: Phone) -> None:
-        super().__init__(instructions=SYSTEM_PROMPT)
+        super().__init__(instructions=SYSTEM_PROMPT + (ALBANIAN_NOTE if ALBANIAN else ""))
         self.phone = phone
         self.commands = Commands()
         self.quiz = Quiz.load(HERE / "quizzes.json")
@@ -257,8 +291,10 @@ class Tutor(Agent):
 
     async def route(self, text: str) -> bool:
         """True when this was a stop word, a screen command or a quiz turn (so the model is not asked)."""
-        if is_stop_phrase(text):
+        if is_stop_phrase(text) or (ALBANIAN and fold(text) in SQ_STOP):
             return True  # talking over her already stopped her; "stop" itself needs no answer
+        if ALBANIAN:
+            return False  # screen commands and the quiz are English only for now
         command = None if self.quiz.in_progress() else self.commands.parse(text)
         if command is None:
             lines = self.quiz.respond(text)
@@ -296,7 +332,7 @@ class Tutor(Agent):
         for i in range(len(ctx.items) - 1, -1, -1):
             item = ctx.items[i]
             if item.type == "message" and item.role == "user":
-                text = tutor_ask(item.text_content or "")
+                text = ask_for(item.text_content or "")
                 title, material = self.material
                 if material:
                     text = (
@@ -365,6 +401,8 @@ def build_llm() -> llm.LLM:
 async def entrypoint(ctx: JobContext) -> None:
     await ctx.connect(auto_subscribe=agents.AutoSubscribe.AUDIO_ONLY)
     log.info("joined room %s", ctx.room.name)
+    if ALBANIAN:
+        log.info("Albanian: STT %s, TTS %s (%s), LLM %s", HOSTED_STT, HOSTED_TTS, HOSTED_TTS_VOICE, HOSTED_LLM)
     me = ctx.room.local_participant
     kokoro = ctx.proc.userdata["kokoro"]
 
@@ -374,9 +412,9 @@ async def entrypoint(ctx: JobContext) -> None:
     tutor.caption_by_tts = kokoro is not None  # (hosted mode sets it below)
     if HOSTED:
         hosted_speed = {"last": 1.0}
-        speech_in = inference.STT(HOSTED_STT, language="en")
+        speech_in = inference.STT(HOSTED_STT, language=LANG)
         speech_out = inference.TTS(
-            HOSTED_TTS, language="en",
+            HOSTED_TTS, language=LANG,
             **({"voice": HOSTED_TTS_VOICE} if HOSTED_TTS_VOICE else {}),
         )
         tutor.caption_by_tts = True
