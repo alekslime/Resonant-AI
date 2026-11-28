@@ -63,6 +63,8 @@ ALBANIAN = _VL in ("sq", "al", "albanian", "shqip")  # fixed Albanian
 LANG = "sq" if ALBANIAN else "en"
 LANGS = [x.strip().lower() for x in os.getenv("VOICE_LANGUAGES", "en,sq").replace(";", ",").split(",") if x.strip()]
 LANGID_MODEL = os.getenv("LANGID_MODEL", "base")
+SHORT_S = 1.6  # shorter than this the language detector is unreliable (a single "jo" or "po")
+LATE_FINAL_S = 0.8  # after the first final transcript, wait this long for more, then stop waiting
 LANG_SWITCH_CONF = 0.7  # to leave the current language the detector must be this sure (share among LANGS)
 LANG_NAMES = {"en": "English", "sq": "Albanian", "de": "German", "fr": "French", "it": "Italian", "es": "Spanish",
               "tr": "Turkish", "el": "Greek", "pt": "Portuguese", "nl": "Dutch", "ru": "Russian"}
@@ -100,6 +102,11 @@ def fold(text: str) -> str:
 # Words that are Albanian and nothing else in English (folded: no accents), for typed messages.
 SQ_WORDS = {"eshte", "nuk", "dhe", "nje", "une", "cfare", "pse", "mire", "faleminderit", "pershendetje", "tung",
             "shume", "jam", "jane", "kam", "mund", "dua", "tani", "ju", "ti", "ai", "ajo", "po", "jo", "ose", "qe"}
+
+
+# Short Albanian words that settle the language of a very short utterance (folded, no accents).
+SQ_SHORT = {"po", "jo", "mire", "mir", "ndalo", "vazhdo", "pse", "kush", "ku", "kur", "cfare", "tung", "shume",
+            "faleminderit", "pershendetje", "dakord", "aspak", "ndoshta", "fal", "nuk", "e di", "nuk e di"}
 
 
 def guess_text_lang(text: str, current: str) -> str:
@@ -283,24 +290,30 @@ class AutoSTT(stt.STT):
         return best
 
     async def _transcribe(self, engine: stt.STT, frames) -> str:
+        """Send the audio, take the final transcript as soon as it arrives (not when the connection closes)."""
         stream = engine.stream()
         parts: list[str] = []
-
-        async def collect() -> None:
-            async for ev in stream:
-                if ev.type == stt.SpeechEventType.FINAL_TRANSCRIPT and ev.alternatives:
-                    t = ev.alternatives[0].text.strip()
-                    if t:
-                        parts.append(t)
-
         try:
             for f in frames:
                 stream.push_frame(f)
             stream.flush()
             stream.end_input()
-            await asyncio.wait_for(collect(), timeout=15)
-        except asyncio.TimeoutError:
-            log.warning("speech-to-text timed out")
+            it = stream.__aiter__()
+            wait = 10.0
+            while True:
+                try:
+                    ev = await asyncio.wait_for(it.__anext__(), timeout=wait)
+                except StopAsyncIteration:
+                    break
+                except asyncio.TimeoutError:
+                    if not parts:
+                        log.warning("speech-to-text timed out")
+                    break
+                if ev.type == stt.SpeechEventType.FINAL_TRANSCRIPT and ev.alternatives:
+                    t = ev.alternatives[0].text.strip()
+                    if t:
+                        parts.append(t)
+                        wait = LATE_FINAL_S  # more finals may follow right behind; do not wait for the close
         finally:
             await stream.aclose()
         return " ".join(parts).strip()
@@ -309,13 +322,33 @@ class AutoSTT(stt.STT):
         frames = list(buffer) if isinstance(buffer, list) else [buffer]
         audio = frames_to_16k_mono(frames)
         text, lang = "", self.state.lang
-        if len(audio) / 16000 >= (0.25 if self.short_ok() else MIN_UTTERANCE_S):
+        dur = len(audio) / 16000
+        if dur >= (0.25 if self.short_ok() else MIN_UTTERANCE_S):
             t0 = time.time()
+            cur = self.state.lang
+            # Start transcribing in the current language right away, while the detector runs: the
+            # detector's time is hidden whenever the language did not change.
+            spec = asyncio.create_task(self._transcribe(self._engine(cur), frames))
+            alt = None
+            if dur < SHORT_S and cur != "sq" and "sq" in self.langs:
+                alt = asyncio.create_task(self._transcribe(self._engine("sq"), frames))  # "jo", "po" ...
             lang = await asyncio.to_thread(self._detect, audio)
+            sq_text = ""
+            if alt is not None:
+                try:
+                    sq_text = await alt
+                except Exception as e:
+                    log.debug("albanian check failed: %s", e)
+                words = set(fold(sq_text).split())
+                if sq_text and (words <= SQ_SHORT or fold(sq_text) in SQ_SHORT):
+                    lang = "sq"
+            if lang == cur:
+                text = await spec
+            else:
+                spec.cancel()
+                text = sq_text if (lang == "sq" and sq_text) else await self._transcribe(self._engine(lang), frames)
             self.state.set(lang)
-            t1 = time.time()
-            text = await self._transcribe(self._engine(lang), frames)
-            log.info("USER [%s] (detect %.1fs, transcribe %.1fs): %s", lang, t1 - t0, time.time() - t1, text)
+            log.info("USER [%s] (%.1fs total): %s", lang, time.time() - t0, text)
         return stt.SpeechEvent(
             type=stt.SpeechEventType.FINAL_TRANSCRIPT,
             alternatives=[stt.SpeechData(language=lang, text=text)],
