@@ -46,7 +46,7 @@ class LiveKitManager(
     context: Context
 ) {
     companion object {
-        private const val TOKEN_SERVER_ID = "resonant-1dvkl5"
+        private const val TOKEN_SERVER_ID = "resonant1-lmusel"
         private const val AGENT_MATERIAL_CHARS = 4000
     }
 
