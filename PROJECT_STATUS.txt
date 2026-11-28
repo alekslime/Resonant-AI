@@ -1,0 +1,132 @@
+RESONANT AI - PROJECT STATUS (handoff)
+Written 2026-11-28 (late evening, Albania time). Owner: Aleks. Repo: alekslime/Resonant-AI (agent/ folder).
+
+----------------------------------------------------------------------
+1. GOAL AND DEADLINE
+----------------------------------------------------------------------
+Presentation to Fondacioni Se Bashku (Albania) within about one week of 2026-11-28.
+Purpose: demo the Resonant prototype, explain impact for blind and visually impaired
+students, explore a pilot/collaboration. Must feel like a credible, working product,
+not a hackathon demo.
+
+Target experience (Albanian-first, fully voice):
+  - Student speaks Albanian -> Resonant understands -> answers in spoken Albanian.
+  - Tutoring content works in Albanian.
+  - English is only a temporary development fallback.
+
+Constraint: FREE services only (user declined paid plans; the Azure signup wanted a card
+and Azure for Students email verification failed). No Azure.
+
+----------------------------------------------------------------------
+2. ARCHITECTURE (what exists)
+----------------------------------------------------------------------
+- Android app (Kotlin/Compose), see AGENTS.md and README. Live voice chat joins a LiveKit room.
+- agent/agent_v2.py: LiveKit voice agent, run with `python agent_v2.py dev`.
+- agent/token_server.py: own token server (port 8787). Phone: Settings > Debug Mode > Server
+  setup, URL http://<PC LAN IP>:8787/token plus TOKEN_KEY. PC LAN IP was 192.168.0.8
+  (may change).
+- LiveKit Cloud project: resonant1-iqwtu0hn (URL, key, secret must all come from the same
+  project; phone and agent must use the same one).
+- The agent currently uses LiveKit Inference (hosted): STT cartesia/ink-whisper for Albanian
+  and deepgram for English, LLM openai/gpt-4.1-mini, TTS inworld/inworld-tts-2-flash.
+  See HOSTED_STT / STT_BY_LANG / HOSTED_TTS near the top of agent_v2.py.
+- agent/.env holds secrets (LIVEKIT_*, TOKEN_KEY, CLOUD_API_KEY, VOICE_BACKEND, VOICE_LANGUAGE).
+  .env is git-ignored. NEVER share the zip with .env inside; rotate keys if it was shared.
+
+----------------------------------------------------------------------
+3. WHAT WAS FIXED THIS SESSION
+----------------------------------------------------------------------
+- Persistent 401 from agent-gateway.livekit.cloud (Inference) was NOT the keys: the PC clock
+  was exactly 3600 s behind. Fixed by setting the time zone and enabling automatic time sync.
+  inference_check.py now prints clock offset; after the fix it returned 200.
+- Phone was joining the OLD project through a hardcoded sandbox token server
+  (TOKEN_SERVER_ID resonant-1dvkl5 in LiveKitManager.kt). Worked around with token_server.py.
+- agent_v2.py got: faster transcript return (stop waiting for the STT connection to close),
+  dual transcription (English + Albanian in parallel, word-list based winner), typed-text
+  language check, TTS language following the LLM reply, removal of the forced "Answer in X"
+  prompt line.
+
+----------------------------------------------------------------------
+4. KNOWN PROBLEMS (the reason for the current work)
+----------------------------------------------------------------------
+- Spoken Albanian STT is unreliable. Cartesia via LiveKit Inference garbled a clear clip
+  ("DTC, abondun se uspilje djik"). Local whisper-base language detection said English for
+  Albanian. Short words ("jo", "po") are the worst case.
+- Dual transcription costs latency: about 4 s vs about 2 s with a single model.
+- LLM answers (gpt-4.1-mini) feel shallow/slow for Albanian tutoring.
+- Albanian TTS pronunciation (Inworld) sounds a bit off / unnatural.
+- Typed Albanian chat works well (language switching and replies in both directions).
+
+----------------------------------------------------------------------
+5. CURRENT WORK: DAY 1 BAKE-OFF (agent/bakeoff.py)
+----------------------------------------------------------------------
+Free comparison script. Delivered as bakeoff.py, tested only with mocked HTTP.
+  STT candidates : Gemini (GEMINI_API_KEY), Groq Whisper (GROQ_API_KEY), Cartesia (optional,
+                   CARTESIA_API_KEY; direct REST endpoint written from memory, unverified)
+  TTS candidates : sq-AL-AnilaNeural, sq-AL-IlirNeural via edge-tts (no key, unofficial
+                   wrapper around Microsoft's read-aloud service; fine for a demo only)
+  Commands       : check | record [--only N] [--redo] | normalize | run
+  Output         : bakeoff/report.html (transcripts, WER, latency, audio players, 1-5 rating
+                   dropdowns for a native speaker, "Export ratings" CSV), report.md, results.json.
+
+State on 2026-11-28:
+  - `check` passed: Gemini key OK, Groq key OK, both sq-AL voices found, microphone found.
+    Models available to the Gemini key include gemini-2.5-flash, gemini-3-flash-preview,
+    gemini-3.5-flash, gemini-3.5-flash-lite (default alias gemini-flash-latest, unconfirmed).
+  - First recording of the 15 sentences was WHISPERED (late night), so results are invalid.
+    Groq returned gibberish on it. Gemini returned empty with latency None, meaning the
+    request ERRORED; the cause is unknown (model name, audio format, or free-tier limit).
+    The script was updated to print the error under each failed line.
+  - The user pushed to git and is redoing the recording tomorrow at normal volume.
+
+----------------------------------------------------------------------
+6. NEXT STEPS (in order)
+----------------------------------------------------------------------
+1. Re-record at normal volume (about a hand's width from the mic, ideally a headset mic):
+   python bakeoff.py record --redo   then   python bakeoff.py run
+   Read the "->" error line for Gemini. If it is a model error, set
+   GEMINI_MODEL=gemini-3.5-flash (or gemini-2.5-flash) in agent/.env and rerun.
+2. Have a NATIVE Albanian speaker rate Anila vs Ilir in report.html and check the 15
+   sentences read naturally (sentences were written by the assistant, unreviewed).
+   Judge STT by reading transcripts, not only WER (Gemini may auto-correct).
+3. Pick the winning STT and TTS. Wire them into agent_v2.py as a SINGLE Albanian STT
+   (drop dual transcription). Consider also testing gemini-3.1-flash-tts-preview for
+   Albanian voice (unknown whether Albanian is supported).
+4. Swap/test the LLM: try a stronger model (free Gemini key is one option; check rate limits,
+   they may throttle a long live demo). Rewrite the system prompt as an Albanian tutor:
+   1-2 sentence replies, then a follow-up question; teach from supplied lesson text.
+5. Lesson content: Grade 7 Biology, photosynthesis, from a REAL textbook excerpt the user will
+   supply (photo/scan/PDF). Verify textbook title, publisher and curriculum alignment before
+   calling it official. Do NOT invent text and present it as curriculum.
+6. Demo flow to build: lesson -> "simplify" re-explanation -> 3 spoken quiz questions from the
+   excerpt -> one off-topic general question. Quiz grading must be semantic, not exact word
+   match: correct = accept, semantically correct = accept, partial = acknowledge + explain
+   what is missing, wrong/unrelated = hint.
+7. Always-on spoken commands (work throughout the lesson, in Albanian):
+   "Persërite" repeat | "Më ngadalë" slower | "Ma shpjego më thjesht" simpler | "Vazhdo" continue.
+   Open question: also accept English equivalents? (risk: mishearing Albanian as English.)
+8. Rehearse full flow, record a backup screen recording, test in a noisy room with the real
+   phone/laptop mic. Open question: will the venue be quiet or have an audience/noise?
+
+----------------------------------------------------------------------
+7. RISKS AND CAVEATS
+----------------------------------------------------------------------
+- Gemini free tier may use submitted audio to improve Google products: use only the owner's own
+  voice for tests, never real student recordings. Plan a non-free path for any real pilot.
+- edge-tts is unofficial and could break; keep a pre-recorded fallback.
+- Free-tier rate limits (Gemini, Groq) could throttle a long live demo.
+- Venue Wi-Fi: all hosted services need internet. Have the backup recording ready.
+- Do not oversell: frame as "prototype ready for a pilot"; propose a session with blind
+  students for real validation. TalkBack coexistence is untested with real users.
+- Provider details above (endpoints, model names, free-tier limits) come from memory/short
+  searches and must be re-verified against current docs when something fails.
+
+----------------------------------------------------------------------
+8. HOW TO WORK WITH ALEKS
+----------------------------------------------------------------------
+- Casual, direct, terse. No over-explaining. No kid-style analogies; short one-line bullets.
+- Likes interactive things and new project ideas; likes being asked clarifying questions.
+- README work: no emojis, no shields.io badges, never reword their text.
+- Gives step-by-step commands (PowerShell on Windows, repo at C:\Users\aleks\Resonant-AI).
+- Be honest about what was tested vs not (the sandbox cannot reach LiveKit, Gemini, Groq or
+  edge-tts, so all provider code is untested against real services until the user runs it).
