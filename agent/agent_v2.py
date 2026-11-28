@@ -63,7 +63,6 @@ ALBANIAN = _VL in ("sq", "al", "albanian", "shqip")  # fixed Albanian
 LANG = "sq" if ALBANIAN else "en"
 LANGS = [x.strip().lower() for x in os.getenv("VOICE_LANGUAGES", "en,sq").replace(";", ",").split(",") if x.strip()]
 LANGID_MODEL = os.getenv("LANGID_MODEL", "base")
-SHORT_S = 1.6  # shorter than this the language detector is unreliable (a single "jo" or "po")
 LATE_FINAL_S = 0.8  # after the first final transcript, wait this long for more, then stop waiting
 LANG_SWITCH_CONF = 0.7  # to leave the current language the detector must be this sure (share among LANGS)
 LANG_NAMES = {"en": "English", "sq": "Albanian", "de": "German", "fr": "French", "it": "Italian", "es": "Spanish",
@@ -99,27 +98,61 @@ def fold(text: str) -> str:
     return " ".join(re.sub(r"[^a-z ]", " ", t).split())
 
 
-# Words that are Albanian and nothing else in English (folded: no accents), for typed messages.
-SQ_WORDS = {"eshte", "nuk", "dhe", "nje", "une", "cfare", "pse", "mire", "faleminderit", "pershendetje", "tung",
-            "shume", "jam", "jane", "kam", "mund", "dua", "tani", "ju", "ti", "ai", "ajo", "po", "jo", "ose", "qe"}
-
-
 # Short Albanian words that settle the language of a very short utterance (folded, no accents).
 SQ_SHORT = {"po", "jo", "mire", "mir", "ndalo", "vazhdo", "pse", "kush", "ku", "kur", "cfare", "tung", "shume",
             "faleminderit", "pershendetje", "dakord", "aspak", "ndoshta", "fal", "nuk", "e di", "nuk e di"}
+# Common words, folded (no accents). Words that mean something in both languages are left out.
+EN_LEX = set("""the an and or but is are was were be been am you he she it we they my your his her our their this that
+these those what who why how when where which can could will would should does did have has had not yes of on at for
+from with about as by if so then than there here hello hi hey thanks thank please okay sure tell explain teach show
+give let know want need like think say speak talk learn help more again very good great really just also because
+something nothing everything today tomorrow yesterday now""".split())
+SQ_LEX = set("""une ti ai ajo ju ata ato jam je eshte jemi jeni jane kam ke ka kemi keni kane nuk jo po dhe ose por qe per
+nga ndaj nje dua mund duhet fol fola folim thuaj thuaje shpjego mesoj meso mesim mesoni tregoje trego ndihme ndihmo
+pershendetje tungjatjeta tung mire shume faleminderit lutem okej dakord cfare pse kush ku kur sa cili cila diell
+diellin diellit toke toka tokes biologji biologjine kimi fizike matematike ndalo vazhdo perserite pak shume gjithcka
+asgje sot neser dje tani""".split())
+
+
+def lang_score(text: str, lang: str) -> float:
+    """0..1: how much of the text is made of that language's common words (+ ë/ç for Albanian)."""
+    words = fold(text).split()
+    if not words:
+        return 0.0
+    lex = SQ_LEX if lang == "sq" else EN_LEX
+    score = sum(w in lex for w in words) / len(words)
+    if lang == "sq" and ("ë" in text.lower() or "ç" in text.lower()):
+        score += 0.3
+    return min(1.0, score)
 
 
 def guess_text_lang(text: str, current: str) -> str:
-    """Typed messages have no audio to detect from: ë/ç or a few Albanian-only words mean Albanian."""
-    if "sq" not in LANGS:
+    """Language of a typed message or of the reply the model writes. Unclear -> stay on the current one."""
+    if "sq" not in LANGS or "en" not in LANGS:
         return current
-    low = text.lower()
-    words = set(fold(text).split())
-    if "ë" in low or "ç" in low or len(words & SQ_WORDS) >= 2 or (len(words) <= 2 and words & SQ_WORDS):
+    sq, en = lang_score(text, "sq"), lang_score(text, "en")
+    if sq - en >= 0.2:
         return "sq"
-    if "en" in LANGS and len(words) >= 3:
+    if en - sq >= 0.2:
         return "en"
     return current
+
+
+def decide_language(cur: str, en_text: str, sq_text: str, lid_best: str, lid_share: float, dur: float) -> str:
+    """The spoken language, from the two transcripts (one per language) and the weak local detector."""
+    if not en_text and not sq_text:
+        return cur
+    if sq_text and (set(fold(sq_text).split()) <= SQ_SHORT or fold(sq_text) in SQ_SHORT):
+        return "sq"  # "jo", "po" ... the English model hears these as "your", "pour"
+    s_sq, s_en = lang_score(sq_text, "sq"), lang_score(en_text, "en")
+    if s_sq - s_en >= 0.2:
+        return "sq"
+    if s_en - s_sq >= 0.2:
+        return "en"
+    # unclear: the detector knows English well, Albanian poorly - trust it only for confident English
+    if dur >= 2.0 and lid_best == "en" and lid_share >= 0.9:
+        return "en"
+    return cur
 
 
 class LangState:
@@ -271,20 +304,24 @@ class AutoSTT(stt.STT):
             self.engines[lang] = inference.STT(model, language=lang)
         return self.engines[lang]
 
-    def _detect(self, audio: np.ndarray) -> str:
-        """The language among self.langs; stays on the current one unless the detector is clearly sure."""
+    def _lid(self, audio: np.ndarray) -> tuple[str, float]:
+        """(language, share) among self.langs from the local Whisper. Weak for Albanian and for short audio."""
         try:
             _, _, probs = self.langid.detect_language(audio, language_detection_segments=1)
         except Exception as e:
             log.warning("language detection failed: %s", e)
-            return self.state.lang
+            return self.state.lang, 0.0
         p = {c: v for c, v in probs if c in self.langs}
         total = sum(p.values())
         if not p or total <= 0:
-            return self.state.lang
+            return self.state.lang, 0.0
         best = max(p, key=p.get)
-        share = p[best] / total
         log.info("language scores: %s", {c: round(v / total, 2) for c, v in sorted(p.items(), key=lambda kv: -kv[1])})
+        return best, p[best] / total
+
+    def _detect(self, audio: np.ndarray) -> str:
+        """The language among self.langs; stays on the current one unless the detector is clearly sure."""
+        best, share = self._lid(audio)
         if best != self.state.lang and share < LANG_SWITCH_CONF:
             return self.state.lang
         return best
@@ -326,27 +363,27 @@ class AutoSTT(stt.STT):
         if dur >= (0.25 if self.short_ok() else MIN_UTTERANCE_S):
             t0 = time.time()
             cur = self.state.lang
-            # Start transcribing in the current language right away, while the detector runs: the
-            # detector's time is hidden whenever the language did not change.
-            spec = asyncio.create_task(self._transcribe(self._engine(cur), frames))
-            alt = None
-            if dur < SHORT_S and cur != "sq" and "sq" in self.langs:
-                alt = asyncio.create_task(self._transcribe(self._engine("sq"), frames))  # "jo", "po" ...
-            lang = await asyncio.to_thread(self._detect, audio)
-            sq_text = ""
-            if alt is not None:
-                try:
-                    sq_text = await alt
-                except Exception as e:
-                    log.debug("albanian check failed: %s", e)
-                words = set(fold(sq_text).split())
-                if sq_text and (words <= SQ_SHORT or fold(sq_text) in SQ_SHORT):
-                    lang = "sq"
-            if lang == cur:
-                text = await spec
+            if set(self.langs) == {"en", "sq"}:
+                # Transcribe in BOTH languages at once and keep the one that reads as real words; the local
+                # detector runs beside them and is only a tie-breaker.
+                en_task = asyncio.create_task(self._transcribe(self._engine("en"), frames))
+                sq_task = asyncio.create_task(self._transcribe(self._engine("sq"), frames))
+                best, share = await asyncio.to_thread(self._lid, audio)
+                res = await asyncio.gather(en_task, sq_task, return_exceptions=True)
+                if all(isinstance(r, Exception) for r in res):
+                    raise res[0]
+                en_text, sq_text = ("" if isinstance(r, Exception) else r for r in res)
+                lang = decide_language(cur, en_text, sq_text, best, share, dur)
+                text = sq_text if lang == "sq" else en_text
+                log.info("heard en=%r sq=%r", en_text, sq_text)
             else:
-                spec.cancel()
-                text = sq_text if (lang == "sq" and sq_text) else await self._transcribe(self._engine(lang), frames)
+                spec = asyncio.create_task(self._transcribe(self._engine(cur), frames))
+                lang = await asyncio.to_thread(self._detect, audio)
+                if lang == cur:
+                    text = await spec
+                else:
+                    spec.cancel()
+                    text = await self._transcribe(self._engine(lang), frames)
             self.state.set(lang)
             log.info("USER [%s] (%.1fs total): %s", lang, time.time() - t0, text)
         return stt.SpeechEvent(
@@ -498,8 +535,6 @@ class Tutor(Agent):
             item = ctx.items[i]
             if item.type == "message" and item.role == "user":
                 text = ask_for(item.text_content or "")
-                if AUTO:
-                    text += f"\n\n(Answer in {LANG_NAMES.get(self.lang_state.lang, self.lang_state.lang)}.)"
                 title, material = self.material
                 if material:
                     text = (
@@ -513,7 +548,32 @@ class Tutor(Agent):
                 break
         return Agent.default.llm_node(self, ctx, tools, model_settings)
 
+    async def _voice_follows_reply(self, text):
+        """Hold the first few words of the reply, set the voice's language from them, then replay everything.
+        (The voice reads its language when its stream opens, so this has to happen before it does.)"""
+        it = text.__aiter__()
+        buf, done = "", False
+        while len(buf) < 40 and not re.search(r"[.!?…]\s*$", buf):
+            try:
+                buf += await it.__anext__()
+            except StopAsyncIteration:
+                done = True
+                break
+        if buf.strip():
+            self.lang_state.set(guess_text_lang(buf, self.lang_state.lang))
+
+        async def replay():
+            if buf:
+                yield buf
+            if not done:
+                async for chunk in it:
+                    yield chunk
+
+        return replay()
+
     async def tts_node(self, text, model_settings):
+        if AUTO:
+            text = await self._voice_follows_reply(text)
         if self.caption_by_tts:
             text = tap_sentences(text, lambda s: self.phone.caption("assistant", s))
         return Agent.default.tts_node(self, text, model_settings)
