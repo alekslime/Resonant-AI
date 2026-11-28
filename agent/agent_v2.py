@@ -18,6 +18,11 @@ Two backends, chosen in .env:
     HOSTED_TTS_VOICE=            (optional: a voice id from LiveKit's voice list)
 VOICE_LANGUAGE=sq   Albanian: she listens and answers in Albanian. This always uses the hosted backend
                     (Kokoro has no Albanian voice). Spoken screen commands and the voice quiz are English-only for now.
+VOICE_LANGUAGE=auto  She detects the language of every turn (English, Albanian, ...) and answers in the same one.
+                    Always hosted. A small local Whisper only identifies the language; the audio then goes to the
+                    LiveKit STT model for that language. VOICE_LANGUAGES=en,sq picks the languages (default en,sq),
+                    LANGID_MODEL=base is the local Whisper size (tiny/base/small). Screen commands and the quiz
+                    work while she is in English.
 Needs: pip install -U "livekit-agents[silero]" livekit-plugins-openai   (tested with livekit-agents 1.9.0)
 It reads the same .env as agent.py. agent.py's helpers are imported, so keep both files together.
 """
@@ -52,18 +57,32 @@ log = logging.getLogger("resonant-agent-v2")
 
 MAX_HISTORY_ITEMS = 24
 MIN_UTTERANCE_S = 0.5
-ALBANIAN = os.getenv("VOICE_LANGUAGE", "en").strip().lower() in ("sq", "al", "albanian", "shqip")
+_VL = os.getenv("VOICE_LANGUAGE", "en").strip().lower()
+AUTO = _VL in ("auto", "multi", "detect")  # detect the language every turn
+ALBANIAN = _VL in ("sq", "al", "albanian", "shqip")  # fixed Albanian
 LANG = "sq" if ALBANIAN else "en"
-HOSTED = ALBANIAN or os.getenv("VOICE_BACKEND", "local").strip().lower() == "hosted"
+LANGS = [x.strip().lower() for x in os.getenv("VOICE_LANGUAGES", "en,sq").replace(";", ",").split(",") if x.strip()]
+LANGID_MODEL = os.getenv("LANGID_MODEL", "base")
+LANG_SWITCH_CONF = 0.7  # to leave the current language the detector must be this sure (share among LANGS)
+LANG_NAMES = {"en": "English", "sq": "Albanian", "de": "German", "fr": "French", "it": "Italian", "es": "Spanish",
+              "tr": "Turkish", "el": "Greek", "pt": "Portuguese", "nl": "Dutch", "ru": "Russian"}
+HOSTED = AUTO or ALBANIAN or os.getenv("VOICE_BACKEND", "local").strip().lower() == "hosted"
 # Albanian: Cartesia Ink Whisper and Inworld TTS 2 are the LiveKit Inference models that list it.
 HOSTED_STT = os.getenv("HOSTED_STT") or ("cartesia/ink-whisper" if ALBANIAN else "deepgram/nova-3")
+# Auto mode: one STT model per language. Albanian is only offered by Cartesia Ink Whisper (no auto-detect there).
+STT_BY_LANG = {"sq": "cartesia/ink-whisper"}
 HOSTED_LLM = os.getenv("HOSTED_LLM") or "openai/gpt-4.1-mini"
-HOSTED_TTS = os.getenv("HOSTED_TTS") or ("inworld/inworld-tts-2-flash" if ALBANIAN else "cartesia/sonic-3")
-HOSTED_TTS_VOICE = (os.getenv("HOSTED_TTS_VOICE") or ("Ashley" if ALBANIAN else "")).strip()
+HOSTED_TTS = os.getenv("HOSTED_TTS") or ("inworld/inworld-tts-2-flash" if ALBANIAN or AUTO else "cartesia/sonic-3")
+HOSTED_TTS_VOICE = (os.getenv("HOSTED_TTS_VOICE") or ("Ashley" if ALBANIAN or AUTO else "")).strip()
 
 ALBANIAN_NOTE = (
     " The student speaks Albanian. Always answer in Albanian (shqip), in simple, natural spoken Albanian, "
     "even if the question or their material is in another language, unless they ask for another language."
+)
+AUTO_NOTE = (
+    " The student may speak any of these languages: " + ", ".join(LANG_NAMES.get(x, x) for x in LANGS) + ". "
+    "Always answer in the language of their latest message, in simple, natural spoken language, "
+    "unless they ask for another language."
 )
 # Spoken stop / continue / repeat in Albanian, compared without accents (the transcript may drop the ë and ç).
 SQ_STOP = {"ndalo", "ndalu", "ndaloje", "mjaft", "mjaft tani", "prit", "hesht", "heshtje", "mos fol", "harroje", "anulo"}
@@ -78,9 +97,42 @@ def fold(text: str) -> str:
     return " ".join(re.sub(r"[^a-z ]", " ", t).split())
 
 
+# Words that are Albanian and nothing else in English (folded: no accents), for typed messages.
+SQ_WORDS = {"eshte", "nuk", "dhe", "nje", "une", "cfare", "pse", "mire", "faleminderit", "pershendetje", "tung",
+            "shume", "jam", "jane", "kam", "mund", "dua", "tani", "ju", "ti", "ai", "ajo", "po", "jo", "ose", "qe"}
+
+
+def guess_text_lang(text: str, current: str) -> str:
+    """Typed messages have no audio to detect from: ë/ç or a few Albanian-only words mean Albanian."""
+    if "sq" not in LANGS:
+        return current
+    low = text.lower()
+    words = set(fold(text).split())
+    if "ë" in low or "ç" in low or len(words & SQ_WORDS) >= 2 or (len(words) <= 2 and words & SQ_WORDS):
+        return "sq"
+    if "en" in LANGS and len(words) >= 3:
+        return "en"
+    return current
+
+
+class LangState:
+    """The language of the current turn. The STT (or the typed text) sets it; the voice follows."""
+
+    def __init__(self, lang: str = "en") -> None:
+        self.lang = lang
+        self.on_change = None
+
+    def set(self, lang: str) -> None:
+        if lang and lang != self.lang:
+            log.info("language: %s -> %s", self.lang, lang)
+            self.lang = lang
+            if self.on_change:
+                self.on_change(lang)
+
+
 def ask_for(text: str) -> str:
     """What the model is told for 'continue' / 'repeat' (in either language), else the text itself."""
-    if ALBANIAN:
+    if ALBANIAN or AUTO:
         f = fold(text)
         if f in SQ_CONTINUE:
             return "Continue exactly from where you stopped. Do not repeat what you already said."
@@ -191,6 +243,85 @@ class WhisperSTT(stt.STT):
         )
 
 
+# ---- speech to text, auto language: Whisper picks the language, LiveKit's model for it transcribes -
+class AutoSTT(stt.STT):
+    def __init__(self, langid, state: LangState, langs: list[str], short_ok=lambda: False) -> None:
+        super().__init__(capabilities=stt.STTCapabilities(streaming=False, interim_results=False))
+        self.langid, self.state, self.langs, self.short_ok = langid, state, langs, short_ok
+        self.engines: dict[str, stt.STT] = {}
+
+    @property
+    def model(self) -> str:
+        return "auto-language"
+
+    @property
+    def provider(self) -> str:
+        return "livekit-inference"
+
+    def _engine(self, lang: str) -> stt.STT:
+        if lang not in self.engines:
+            model = os.getenv(f"HOSTED_STT_{lang.upper()}") or STT_BY_LANG.get(lang) or HOSTED_STT
+            self.engines[lang] = inference.STT(model, language=lang)
+        return self.engines[lang]
+
+    def _detect(self, audio: np.ndarray) -> str:
+        """The language among self.langs; stays on the current one unless the detector is clearly sure."""
+        try:
+            _, _, probs = self.langid.detect_language(audio, language_detection_segments=1)
+        except Exception as e:
+            log.warning("language detection failed: %s", e)
+            return self.state.lang
+        p = {c: v for c, v in probs if c in self.langs}
+        total = sum(p.values())
+        if not p or total <= 0:
+            return self.state.lang
+        best = max(p, key=p.get)
+        share = p[best] / total
+        log.info("language scores: %s", {c: round(v / total, 2) for c, v in sorted(p.items(), key=lambda kv: -kv[1])})
+        if best != self.state.lang and share < LANG_SWITCH_CONF:
+            return self.state.lang
+        return best
+
+    async def _transcribe(self, engine: stt.STT, frames) -> str:
+        stream = engine.stream()
+        parts: list[str] = []
+
+        async def collect() -> None:
+            async for ev in stream:
+                if ev.type == stt.SpeechEventType.FINAL_TRANSCRIPT and ev.alternatives:
+                    t = ev.alternatives[0].text.strip()
+                    if t:
+                        parts.append(t)
+
+        try:
+            for f in frames:
+                stream.push_frame(f)
+            stream.flush()
+            stream.end_input()
+            await asyncio.wait_for(collect(), timeout=15)
+        except asyncio.TimeoutError:
+            log.warning("speech-to-text timed out")
+        finally:
+            await stream.aclose()
+        return " ".join(parts).strip()
+
+    async def _recognize_impl(self, buffer, *, language=agents.NOT_GIVEN, conn_options):
+        frames = list(buffer) if isinstance(buffer, list) else [buffer]
+        audio = frames_to_16k_mono(frames)
+        text, lang = "", self.state.lang
+        if len(audio) / 16000 >= (0.25 if self.short_ok() else MIN_UTTERANCE_S):
+            t0 = time.time()
+            lang = await asyncio.to_thread(self._detect, audio)
+            self.state.set(lang)
+            t1 = time.time()
+            text = await self._transcribe(self._engine(lang), frames)
+            log.info("USER [%s] (detect %.1fs, transcribe %.1fs): %s", lang, t1 - t0, time.time() - t1, text)
+        return stt.SpeechEvent(
+            type=stt.SpeechEventType.FINAL_TRANSCRIPT,
+            alternatives=[stt.SpeechData(language=lang, text=text)],
+        )
+
+
 # ---- text to speech: Kokoro, streamed so the first audio starts sooner ---------------------------
 class KokoroTTS(tts.TTS):
     def __init__(self, kokoro, settings: Settings) -> None:
@@ -244,9 +375,10 @@ async def tap_sentences(text, on_sentence):
 
 # ---- the tutor ---------------------------------------------------------------------------------
 class Tutor(Agent):
-    def __init__(self, phone: Phone) -> None:
-        super().__init__(instructions=SYSTEM_PROMPT + (ALBANIAN_NOTE if ALBANIAN else ""))
+    def __init__(self, phone: Phone, lang_state: LangState | None = None) -> None:
+        super().__init__(instructions=SYSTEM_PROMPT + (ALBANIAN_NOTE if ALBANIAN else AUTO_NOTE if AUTO else ""))
         self.phone = phone
+        self.lang_state = lang_state or LangState(LANG)
         self.commands = Commands()
         self.quiz = Quiz.load(HERE / "quizzes.json")
         if not self.quiz.sets:
@@ -291,9 +423,9 @@ class Tutor(Agent):
 
     async def route(self, text: str) -> bool:
         """True when this was a stop word, a screen command or a quiz turn (so the model is not asked)."""
-        if is_stop_phrase(text) or (ALBANIAN and fold(text) in SQ_STOP):
+        if is_stop_phrase(text) or ((ALBANIAN or AUTO) and fold(text) in SQ_STOP):
             return True  # talking over her already stopped her; "stop" itself needs no answer
-        if ALBANIAN:
+        if ALBANIAN or (AUTO and self.lang_state.lang != "en"):
             return False  # screen commands and the quiz are English only for now
         command = None if self.quiz.in_progress() else self.commands.parse(text)
         if command is None:
@@ -333,6 +465,8 @@ class Tutor(Agent):
             item = ctx.items[i]
             if item.type == "message" and item.role == "user":
                 text = ask_for(item.text_content or "")
+                if AUTO:
+                    text += f"\n\n(Answer in {LANG_NAMES.get(self.lang_state.lang, self.lang_state.lang)}.)"
                 title, material = self.material
                 if material:
                     text = (
@@ -359,9 +493,15 @@ def prewarm(proc: agents.JobProcess) -> None:
     proc.userdata["vad"] = silero.VAD.load(
         min_speech_duration=0.3, min_silence_duration=0.4, activation_threshold=0.6
     )
-    proc.userdata["whisper"] = proc.userdata["kokoro"] = None
+    proc.userdata["whisper"] = proc.userdata["kokoro"] = proc.userdata["langid"] = None
     if HOSTED:
         log.info("hosted backend: LiveKit Inference does the STT, the LLM and the TTS")
+        if AUTO:  # a small local Whisper that only identifies the language of each turn
+            from faster_whisper import WhisperModel
+
+            t0 = time.time()
+            proc.userdata["langid"] = WhisperModel(LANGID_MODEL, device="cpu", compute_type="int8")
+            log.info("language detector '%s' loaded in %.1fs", LANGID_MODEL, time.time() - t0)
         return
     from faster_whisper import WhisperModel
 
@@ -401,6 +541,8 @@ def build_llm() -> llm.LLM:
 async def entrypoint(ctx: JobContext) -> None:
     await ctx.connect(auto_subscribe=agents.AutoSubscribe.AUDIO_ONLY)
     log.info("joined room %s", ctx.room.name)
+    if AUTO:
+        log.info("auto language %s: TTS %s (%s), LLM %s", LANGS, HOSTED_TTS, HOSTED_TTS_VOICE, HOSTED_LLM)
     if ALBANIAN:
         log.info("Albanian: STT %s, TTS %s (%s), LLM %s", HOSTED_STT, HOSTED_TTS, HOSTED_TTS_VOICE, HOSTED_LLM)
     me = ctx.room.local_participant
@@ -408,16 +550,22 @@ async def entrypoint(ctx: JobContext) -> None:
 
     phone = Phone(me)
     settings = Settings(kokoro)
-    tutor = Tutor(phone)
+    lang_state = LangState(LANGS[0] if AUTO and LANGS else LANG)
+    tutor = Tutor(phone, lang_state)
     tutor.caption_by_tts = kokoro is not None  # (hosted mode sets it below)
     if HOSTED:
         hosted_speed = {"last": 1.0}
-        speech_in = inference.STT(HOSTED_STT, language=LANG)
+        if AUTO:
+            speech_in = AutoSTT(ctx.proc.userdata["langid"], lang_state, LANGS, short_ok=tutor.quiz.in_progress)
+        else:
+            speech_in = inference.STT(HOSTED_STT, language=LANG)
         speech_out = inference.TTS(
-            HOSTED_TTS, language=LANG,
+            HOSTED_TTS, language=lang_state.lang,
             **({"voice": HOSTED_TTS_VOICE} if HOSTED_TTS_VOICE else {}),
         )
         tutor.caption_by_tts = True
+        if AUTO:  # the voice follows the language of the turn
+            lang_state.on_change = lambda lang: speech_out.update_options(language=lang)
     else:
         speech_in = WhisperSTT(ctx.proc.userdata["whisper"], short_ok=tutor.quiz.in_progress)
         speech_out = KokoroTTS(kokoro, settings) if kokoro else None
@@ -520,6 +668,8 @@ async def entrypoint(ctx: JobContext) -> None:
     async def answer_typed(text: str) -> None:
         await session.interrupt()  # typing barges in, like tapping
         await phone.caption("user", text)
+        if AUTO:
+            lang_state.set(guess_text_lang(text, lang_state.lang))
         if not await tutor.route(text):
             session.generate_reply(user_input=text)
 
