@@ -28,7 +28,10 @@ data class LessonSection(
 data class Lesson(
     val id: String,
     val title: String,
-    val sections: List<LessonSection>
+    val sections: List<LessonSection>,
+    /** The school subject (see [Curriculum]) and grade (7 to 9). Blank / 0 when not set, e.g. the person's own material. */
+    val subject: String = "",
+    val grade: Int = 0
 )
 
 data class QuizOption(
@@ -48,7 +51,10 @@ data class QuizSet(
     val id: String,
     val title: String,
     val category: String = "",
-    val questions: List<QuizQuestion>
+    val questions: List<QuizQuestion>,
+    /** Same meaning as on [Lesson]. [category] stays the spoken text, e.g. "Biology, grade 7". */
+    val subject: String = "",
+    val grade: Int = 0
 )
 
 data class ChatExchange(
