@@ -108,6 +108,16 @@ Presentation to Fondacioni Se Bashku about 2026-12-05. Do these two before anyth
 - [x] Firewall: `scripts/allow-lan.sh` opens 8787 and 11434 to every private range (10.x, 172.16-31.x, 192.168.x), called from `setup-linux.sh`; `dev.sh` warns when the PC address changed or `local.properties` holds another one. Script logic tested here against a stand-in `ufw`; not run on a real firewall
 - [x] Spoken Live connection errors: `LiveErrors` (pure, tested) tells timeout, refused, unknown host, wrong token key, bad token address, token server crash, no internet and a refused token apart; `LiveKitState.Error` carries what is said and the short status text. Pure part tested on the JVM; not yet checked on the phone by breaking each thing on purpose
 
+## Subjects and grades (2026-11-29)
+First wave of lessons grouped by subject and grade 7 to 9, in English. The Albanian version waits for an Albanian phone voice (not checked) and a teacher.
+- [x] `content/Curriculum.kt`: area -> subject -> grade, `listTitle` ("Grade 7 Biology: ..."), `Lesson` and `QuizSet` got `subject` and `grade`. The Lessons list shows the subject and grade in each title, no screen change. The 18 earlier lessons get a subject but no grade (`earlierLessons`)
+- [x] `content/CurriculumContent.kt`: 9 lessons and 9 quizzes (English 8, Math 7, Biology 7, Physics 8, Chemistry 9, History 9, Geography 7, Civics 8, Music 7). Now 27 lessons and 27 quizzes. Original summaries of common topics, NOT textbook text. Topics and grades are PROVISIONAL: a teacher must check them against the current Albanian program before anyone says "aligned"
+- [x] `OfflineAnswers`: a question made only of one lesson's title words goes to that lesson (it lost to a keyword in another lesson before); the "no lesson on that" reply names six topics at most
+- Tested here: the content, `OfflineAnswersTest`, `MoreContentTest` and the new `CurriculumTest` compiled with kotlinc and run against a small JUnit stand-in on the JVM (36 tests pass). NOT tested: the Gradle/Android build, `LessonLibraryTest`, the Lessons screen on a phone (long titles may wrap)
+- [ ] Teacher review of the nine lessons, then 4 more per subject (5 each)
+- [ ] A real two-level browse (subject, then grade) on the Lessons screen. Needs a UI change and a phone check
+- [ ] Albanian lessons: per-lesson language, phone voice check (`isLanguageAvailable(Locale("sq","AL"))`), then move content to asset files
+
 ## Alive (2026-10-22 to 26)
 Compiles and the unit tests pass on the PC. None of it has been seen on a phone yet.
 - [x] Resonance ping: when focus lands on a card, a soft filled wave in the theme's ink leaves its edge, spreads about 12 dp and fades in about 0.5 s, once (`focusGlow`, `GlowTiming`; through `focusLift`). It replaced a pulsing glow the user did not like. Off with Reduce motion
