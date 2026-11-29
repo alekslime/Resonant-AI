@@ -19,8 +19,8 @@ val ollamaModel: String = localProps.getProperty("ollama.model", "llama3.2")
 //   ollama.visionModel=llama3.2-vision
 val ollamaVisionModel: String = localProps.getProperty("ollama.visionModel", "llama3.2-vision")
 
-// Live mode token server (agent/token_server.py). Leave live.tokenUrl empty to keep using
-// LiveKit's dev sandbox.
+// Live mode token server (agent/token_server.py). Optional here: the phone also takes the address and key in
+// Settings > Debug Mode > Server setup, and those win. With neither set, Live says no address is set.
 //   live.tokenUrl=http://192.168.1.50:8787/token
 //   live.tokenKey=the same TOKEN_KEY as in agent/.env
 val liveTokenUrl: String = localProps.getProperty("live.tokenUrl", "").trim()
@@ -28,6 +28,7 @@ val liveTokenKey: String = localProps.getProperty("live.tokenKey", "").trim()
 
 // Cloud model for Chat and pictures (network/OpenAiClient.kt). Any OpenAI-compatible server; the default is the
 // Meta Model API. The key is compiled into YOUR build: never share that APK. Empty key = cloud off.
+// The key, address and model can also be set on the phone (Server setup) without a rebuild.
 //   cloud.apiKey=...
 //   cloud.baseUrl=https://api.meta.ai/v1
 //   cloud.model=muse-spark-1.3
