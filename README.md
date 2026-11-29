@@ -96,7 +96,7 @@ The images in `docs/screens/` are rendered from the app's own layout code, using
 
 A native Android (Kotlin + Jetpack Compose) prototype demonstrating a non-spatial interaction model: navigate lessons, listen to content, answer quizzes, and chat with an AI without ever needing to visually locate a button.
 
-No auth, no database, no paid AI service, no API key. Lessons, Quiz and Settings are fully local, and so is your own material (kept as plain files in the app's storage). The built-in content is hardcoded. Chat and picture descriptions are the exceptions: they send what you say, your chosen material and the pictures you add to an Ollama server on your own network. Live voice also relays audio through LiveKit's free cloud tier between the phone and your PC (see "[Live mode](#live-mode-talk-to-your-pc)"). Nothing goes anywhere else.
+No auth, no database. Lessons, Quiz and Settings are fully local, and so is your own material (kept as plain files in the app's storage). The built-in content is hardcoded. Chat and picture descriptions are the exceptions: they send what you say, your chosen material and the pictures you add to an Ollama server on your own network. Live voice also relays audio through LiveKit's free cloud tier between the phone and your PC (see "[Live mode](#live-mode-talk-to-your-pc)"). Two options send data to outside services, and neither is on by default. Hosted voice (always used for Albanian and language auto-detect): your speech, its transcript and the replies go through LiveKit Inference to the speech and language model providers behind it. The optional cloud model (`CLOUD_API_KEY`): your questions and your chosen material go to the Meta Model API. Services on a free tier may use what you send to improve their products, so check each provider's terms and do not use real student recordings or private material with them. Nothing else leaves your network.
 
 **Your own material.** Add a text, Markdown or PDF file, or a photo or screenshot (Settings, from Chat, or Share to Resonant from any app). It is read like a lesson at the end of the Lessons list, and Chat answers from it.
 
@@ -119,7 +119,7 @@ Reading a picture can take a minute, and a PDF with graphs a few, so the app say
   <img src="docs/architecture.png" alt="Architecture: the Android app, LiveKit Cloud relay, and the PC agent with Silero VAD, faster-whisper, Ollama and Kokoro" width="100%">
 </div>
 
-The phone does everything that must work offline: gestures, speech out, haptics and tones, offline speech recognition (whisper.cpp), reading your files (PDFBox, ML Kit) and the lessons and quizzes. Live voice is optional and runs on your own PC; the only outside service is the LiveKit relay in the middle. If the PC isn't there, Chat falls back to talking to Ollama directly, and if Ollama is down too, it reads from the lesson.
+The phone does everything that must work offline: gestures, speech out, haptics and tones, offline speech recognition (whisper.cpp), reading your files (PDFBox, ML Kit) and the lessons and quizzes. Live voice is optional and runs on your own PC; the only outside service is the LiveKit relay in the middle, unless you turn on hosted voice or the cloud model (see "[What it is](#what-it-is)"). If the PC isn't there, Chat falls back to talking to Ollama directly, and if Ollama is down too, it reads from the lesson.
 
 <div align="center">
   <img src="docs/divider.png" width="80" alt="">
@@ -156,7 +156,7 @@ typed: phone pill -> LiveKit (text packet) -> same agent turn
        Silero VAD -> faster-whisper -> Ollama (llama3.2) -> Kokoro TTS -> back to the phone
 ```
 
-Everything except the LiveKit relay (free tier) runs on your PC: speech recognition, the language model and the voice.
+In the default local mode, everything except the LiveKit relay (free tier) runs on your PC: speech recognition, the language model and the voice. In hosted voice mode those three run on LiveKit Inference instead, so your audio leaves your PC.
 
 1. **One-time setup.** Windows: install the Python requirements in `agent/` and put your LiveKit values in `agent/.env` (copy `agent/.env.example`). Linux: run `./scripts/setup-linux.sh`, see [docs/linux.md](docs/linux.md).
 2. **Start the PC side.** `.\dev.ps1` on Windows, `./dev.sh` on Linux. It starts Ollama, the token server (port 8787) and the agent.
@@ -443,6 +443,7 @@ Contrast of every text pairing is at least 7:1 in every theme, checked by `Theme
 - Only the first 6,000 characters of your chosen material are given to the AI model (`MaterialContext`), cut at a whole sentence.
 - A PDF is read for graphs on at most 6 pages, chosen by a large embedded picture or a "Figure N" style caption (or, for a scan, a caption or almost no words), so an uncaptioned vector chart in a text PDF can be missed. The whole page is described, not just the figure. A scanned PDF is read for its first 30 pages only.
 - Picture descriptions come from a small model on your own server, so they can be wrong, and they are slow on a machine without a usable GPU.
+- Hosted voice and the cloud model send data to outside services (see "What it is"). The prototype has not had a privacy review. A real pilot with students needs consent and a paid or self-hosted path, not free tiers.
 - The right-edge "contextual action" is intentionally minimal per the spec.
 - TextToSpeech quality and voice depend entirely on the engine installed on the test device.
 
