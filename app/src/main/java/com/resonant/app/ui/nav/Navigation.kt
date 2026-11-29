@@ -29,6 +29,7 @@ import androidx.navigation.navArgument
 import com.resonant.app.content.LessonData
 import com.resonant.app.content.LessonLibrary
 import com.resonant.app.content.MaterialStore
+import com.resonant.app.content.GeneratedQuizStore
 import com.resonant.app.content.QuizData
 import com.resonant.app.content.QuizProgressStore
 import com.resonant.app.content.QuizQuestion
@@ -241,7 +242,12 @@ fun ResonantNavHost(startDestination: String = Routes.HOME) {
         ) { backStackEntry ->
             val context = LocalContext.current
             val quizId = backStackEntry.arguments?.getString("quizId") ?: QuizData.sampleQuiz.id
-            val quiz = QuizData.allQuizSets.firstOrNull { it.id == quizId } ?: QuizData.sampleQuiz
+            // Built-in quizzes first; otherwise one the assistant made in Chat.
+            val quiz = remember(quizId) {
+                QuizData.allQuizSets.firstOrNull { it.id == quizId }
+                    ?: GeneratedQuizStore.find(context, quizId)
+                    ?: QuizData.sampleQuiz
+            }
             val scope = rememberCoroutineScope()
             QuizScreen(
                 quiz = quiz,
@@ -327,6 +333,7 @@ fun ResonantNavHost(startDestination: String = Routes.HOME) {
             ChatScreen(
                 onBack = goBack,
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                onOpenQuiz = { quizId -> navController.navigate("quiz/$quizId") },
                 onVoiceCommand = { cmd ->
                     when (cmd.action) {
                         "back" -> navController.popBackStack()
