@@ -21,6 +21,7 @@ agent to join instead of falling back.
 - `app/.../livekit/LiveKitManager.kt`, `LiveKitState.kt` - the only LiveKit code on Android (`sendText`)
 - `app/.../haptics`, `app/.../sound` - every `haptics.play(pattern)` also plays its sound cue
 - `app/.../ui/components/ResonantDots.kt` - `DotsState` animation
+- `agent/config.py` - saves, switches and checks key profiles (`show`, `check`, `save`, `use`, `list`). `docs/config.md` says where every setting lives
 - `agent/agent.py` - PC agent (`submit`, `submit_text`, `text_signal`). Venv in `agent/.venv`
 - `agent/token_server.py` - gives the phone a LiveKit token (port 8787)
 - `dev.ps1` - repo root. Starts Ollama, token server and agent in three windows. `dev.sh` is the Linux version (one terminal); `scripts/setup-linux.sh` is the one-time Linux setup, see `docs/linux.md`
@@ -45,6 +46,7 @@ agent to join instead of falling back.
 Presentation to Fondacioni Se Bashku about 2026-12-05. Do these two before anything else in the checklist; the visual polish items below wait. Details in `PROJECT_STATUS.txt`.
 - [ ] 1. Real user testing: a session with blind or low-vision students. Consent first, and no real student recordings through free-tier services. Watch where they get stuck, check TalkBack coexistence (untested), and write down what they say plainly
 - [ ] 2. Albanian usage end to end: re-record and run `agent/bakeoff.py`, a native speaker rates the voices, pick one STT and one TTS and wire in a single Albanian STT (drop dual transcription). Latency is about 2.4 s now (not measured yet). Albanian tutor prompt, spoken commands in Albanian, backup screen recording
+- [x] Keys and accounts (2026-11-29): no LiveKit project is hardcoded in the app (`TokenNotSetException` when no token address is set). Cloud AI key, address and model are editable in Server setup (`CloudAiConfig.applyOverrides`). `agent/config.py` saves, switches and checks profiles. Not tested: the Android parts were never built or run (no SDK on the machine that wrote them); `config.py check` was only run against local mocks, never against the real LiveKit, Meta, Gemini or Groq services
 
 ## Checklist
 - [x] LiveKit connection layer, PC agent (VAD -> STT -> Ollama -> Kokoro), mic handling
