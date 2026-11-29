@@ -655,21 +655,30 @@ async def entrypoint(ctx: JobContext) -> None:
             speech_in = AutoSTT(ctx.proc.userdata["langid"], lang_state, LANGS, short_ok=tutor.quiz.in_progress)
         else:
             speech_in = inference.STT(HOSTED_STT, language=LANG)
-        speech_out = inference.TTS(
-            HOSTED_TTS, language=lang_state.lang,
-            **({"voice": HOSTED_TTS_VOICE} if HOSTED_TTS_VOICE else {}),
-        )
+        if HOSTED_TTS.startswith("edge:") and not AUTO:  # Microsoft's Albanian voices; the hosted voice is the safety net
+            from edge_voice import EdgeTTS
+
+            speech_out = EdgeTTS(HOSTED_TTS.split(":", 1)[1] or "sq-AL-AnilaNeural")
+            speech_net = tts.FallbackAdapter(
+                [speech_out, inference.TTS("inworld/inworld-tts-2-flash", language="sq", voice="Ashley")]
+            )
+        else:
+            speech_out = inference.TTS(
+                HOSTED_TTS, language=lang_state.lang,
+                **({"voice": HOSTED_TTS_VOICE} if HOSTED_TTS_VOICE else {}),
+            )
+            speech_net = speech_out
         tutor.caption_by_tts = True
         if AUTO:  # the voice follows the language of the turn
             lang_state.on_change = lambda lang: speech_out.update_options(language=lang)
     else:
         speech_in = WhisperSTT(ctx.proc.userdata["whisper"], short_ok=tutor.quiz.in_progress)
-        speech_out = KokoroTTS(kokoro, settings) if kokoro else None
+        speech_out = speech_net = KokoroTTS(kokoro, settings) if kokoro else None
     session = AgentSession(
         vad=ctx.proc.userdata["vad"],
         stt=speech_in,
         llm=build_llm(),
-        tts=speech_out,
+        tts=speech_net,
         turn_detection="vad",
         preemptive_generation=False,  # do not start answering before the turn is confirmed
         min_endpointing_delay=0.5,
