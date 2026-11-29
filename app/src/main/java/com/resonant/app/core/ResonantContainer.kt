@@ -14,6 +14,7 @@ import android.provider.Settings
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.resonant.app.audio.AudioManager
 import com.resonant.app.haptics.HapticManager
+import com.resonant.app.network.CloudAiConfig
 import com.resonant.app.network.OllamaConfig
 import com.resonant.app.sound.HeadphoneDetector
 import com.resonant.app.sound.SoundCueManager
@@ -60,6 +61,7 @@ class ResonantContainer(context: Context) {
 
     init {
         OllamaConfig.applyOverrides(prefs.ollamaBaseUrl, prefs.ollamaModel)
+        CloudAiConfig.applyOverrides(prefs.cloudApiKey, prefs.cloudBaseUrl, prefs.cloudModel)
     }
 }
 

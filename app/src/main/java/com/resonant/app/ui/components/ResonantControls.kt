@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -97,7 +98,9 @@ fun ResonantTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     /** Focus the field and open the keyboard as soon as it appears, so nobody has to find it by touch. */
-    autoFocus: Boolean = false
+    autoFocus: Boolean = false,
+    /** For secrets: pass PasswordVisualTransformation() so a key is not readable over your shoulder. */
+    visualTransformation: VisualTransformation = VisualTransformation.None
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -130,6 +133,7 @@ fun ResonantTextField(
                 onValueChange = onValueChange,
                 singleLine = true,
                 textStyle = valueStyle,
+                visualTransformation = visualTransformation,
                 cursorBrush = SolidColor(BrandInk),
                 keyboardOptions = keyboardOptions,
                 keyboardActions = keyboardActions,

@@ -108,6 +108,19 @@ class ResonantPrefs(context: Context) {
         get() = prefs.getString(KEY_LIVE_TOKEN_KEY, null)
         set(value) = putOrRemove(KEY_LIVE_TOKEN_KEY, value?.trim())
 
+    /** Cloud model key, address and model, set in Server setup. Null means the build value (local.properties). */
+    var cloudApiKey: String?
+        get() = prefs.getString(KEY_CLOUD_API_KEY, null)
+        set(value) = putOrRemove(KEY_CLOUD_API_KEY, value?.trim())
+
+    var cloudBaseUrl: String?
+        get() = prefs.getString(KEY_CLOUD_BASE_URL, null)
+        set(value) = putOrRemove(KEY_CLOUD_BASE_URL, value?.trim())
+
+    var cloudModel: String?
+        get() = prefs.getString(KEY_CLOUD_MODEL, null)
+        set(value) = putOrRemove(KEY_CLOUD_MODEL, value?.trim())
+
     private fun putOrRemove(key: String, value: String?) {
         val editor = prefs.edit()
         if (value.isNullOrBlank()) editor.remove(key) else editor.putString(key, value)
@@ -137,6 +150,9 @@ class ResonantPrefs(context: Context) {
         private const val KEY_LIVE_HOLD = "live_hold_to_talk"
         private const val KEY_LIVE_TOKEN_URL = "live_token_url"
         private const val KEY_LIVE_TOKEN_KEY = "live_token_key"
+        private const val KEY_CLOUD_API_KEY = "cloud_api_key"
+        private const val KEY_CLOUD_BASE_URL = "cloud_base_url"
+        private const val KEY_CLOUD_MODEL = "cloud_model"
         const val KEY_ONBOARDING_COMPLETE = "onboarding_complete"
         private const val KEY_SETUP_COMPLETE = "setup_complete"
         private const val KEY_ACTIVE_MATERIAL = "active_material"

@@ -22,11 +22,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.resonant.app.BuildConfig
 import com.resonant.app.ResonantApp
 import com.resonant.app.core.LocalDebugState
+import com.resonant.app.network.CloudAiConfig
 import com.resonant.app.network.OllamaConfig
 import com.resonant.app.network.checkOllamaConnection
 import com.resonant.app.network.describeCheck
@@ -60,6 +62,10 @@ fun ServerSetupScreen(onDone: () -> Unit) {
     var model by remember { mutableStateOf(OllamaConfig.MODEL) }
     var tokenUrl by remember { mutableStateOf(prefs.liveTokenUrl ?: "") }
     var tokenKey by remember { mutableStateOf(prefs.liveTokenKey ?: "") }
+    var cloudKey by remember { mutableStateOf(prefs.cloudApiKey ?: "") }
+    var cloudUrl by remember { mutableStateOf(prefs.cloudBaseUrl ?: "") }
+    var cloudModel by remember { mutableStateOf(prefs.cloudModel ?: "") }
+    var cloudInfo by remember { mutableStateOf(cloudStatus()) }
     var status by remember { mutableStateOf<String?>(null) }
     var checking by remember { mutableStateOf(false) }
 
@@ -111,6 +117,38 @@ fun ServerSetupScreen(onDone: () -> Unit) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
             )
 
+            Spacer(Modifier.height(16.dp))
+            ResonantTextField(
+                value = cloudKey,
+                onValueChange = { cloudKey = it; status = null },
+                label = "Cloud AI key",
+                placeholder = "empty = build default",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                visualTransformation = PasswordVisualTransformation()
+            )
+            Spacer(Modifier.height(16.dp))
+            ResonantTextField(
+                value = cloudUrl,
+                onValueChange = { cloudUrl = it; status = null },
+                label = "Cloud AI address",
+                placeholder = "https://api.meta.ai/v1 (empty = build default)",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
+            )
+            Spacer(Modifier.height(16.dp))
+            ResonantTextField(
+                value = cloudModel,
+                onValueChange = { cloudModel = it; status = null },
+                label = "Cloud AI model",
+                placeholder = "muse-spark-1.3 (empty = build default)",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
+            )
+            Text(
+                cloudInfo,
+                style = TextStyle(fontFamily = MetropolisBlack, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp),
+                color = BrandInk,
+                modifier = Modifier.padding(top = 12.dp)
+            )
+
             Spacer(Modifier.height(24.dp))
             ResonantButton(
                 text = "Test connection",
@@ -146,16 +184,23 @@ fun ServerSetupScreen(onDone: () -> Unit) {
                 onClick = {
                     val candidate = normalizeBaseUrl(address)
                     val tokenCandidate = normalizeTokenUrl(tokenUrl)
+                    val cloudCandidate = normalizeCloudUrl(cloudUrl)
                     if (candidate == null || model.isBlank()) {
                         status = "Enter an address and a model name first."
                     } else if (tokenCandidate == null) {
                         status = "That doesn't look like a token address. Try 192.168.1.50:8787."
+                    } else if (cloudCandidate == null) {
+                        status = "That doesn't look like a cloud address. Try https://api.meta.ai/v1."
                     } else {
                         prefs.liveTokenUrl = tokenCandidate
                         prefs.liveTokenKey = tokenKey
                         prefs.ollamaBaseUrl = candidate
                         prefs.ollamaModel = model.trim()
                         OllamaConfig.applyOverrides(candidate, model)
+                        prefs.cloudApiKey = cloudKey
+                        prefs.cloudBaseUrl = cloudCandidate
+                        prefs.cloudModel = cloudModel
+                        CloudAiConfig.applyOverrides(cloudKey, cloudCandidate, cloudModel)
                         onDone()
                     }
                 }
@@ -173,6 +218,14 @@ fun ServerSetupScreen(onDone: () -> Unit) {
                     prefs.liveTokenKey = null
                     tokenUrl = ""
                     tokenKey = ""
+                    prefs.cloudApiKey = null
+                    prefs.cloudBaseUrl = null
+                    prefs.cloudModel = null
+                    CloudAiConfig.applyOverrides(null, null, null)
+                    cloudKey = ""
+                    cloudUrl = ""
+                    cloudModel = ""
+                    cloudInfo = cloudStatus()
                     address = OllamaConfig.BASE_URL
                     model = OllamaConfig.MODEL
                     status = "Back to the build defaults."
@@ -181,7 +234,7 @@ fun ServerSetupScreen(onDone: () -> Unit) {
 
             Text(
                 if (tokenUrl.isBlank() && BuildConfig.LIVE_TOKEN_URL.isBlank()) {
-                    "Live is using LiveKit's dev sandbox (testing only)."
+                    "No live token address is set, so Live cannot connect. Enter your PC's address above."
                 } else {
                     "Live changes apply the next time Live opens."
                 },
@@ -212,4 +265,23 @@ private fun normalizeTokenUrl(input: String): String? {
     val withPort = if (':' in rest) withScheme else "$withScheme:8787"
     val base = normalizeBaseUrl(withPort) ?: return null
     return "$base/token"
+}
+
+/** Empty stays empty (use the build default). Otherwise it must be a full http:// or https:// address. */
+private fun normalizeCloudUrl(input: String): String? {
+    val trimmed = input.trim().trimEnd('/')
+    if (trimmed.isEmpty()) return ""
+    val rest = when {
+        trimmed.startsWith("https://") -> trimmed.removePrefix("https://")
+        trimmed.startsWith("http://") -> trimmed.removePrefix("http://")
+        else -> return null
+    }
+    return if (rest.isBlank() || ' ' in rest) null else trimmed
+}
+
+/** What the saved cloud settings do right now. Shows only the last 4 characters of the key. */
+private fun cloudStatus(): String = when {
+    CloudAiConfig.API_KEY.isBlank() -> "Cloud AI is off: no key is set."
+    CloudAiConfig.disabledReason != null -> "Cloud AI was switched off (${CloudAiConfig.disabledReason}). Saving again turns it back on."
+    else -> "Cloud AI is on, using the key ending ${CloudAiConfig.API_KEY.takeLast(4)}."
 }

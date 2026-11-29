@@ -23,17 +23,39 @@ import java.net.URL
  *     cloud.baseUrl=https://api.meta.ai/v1      (default; any OpenAI-compatible server works)
  *     cloud.model=muse-spark-1.3                (default)
  *
- * The key is compiled into the APK you build for yourself. Do not hand that APK to other people.
+ * The same three can be set on the phone, in Settings > Debug Mode > Server setup, with no rebuild. Those win over
+ * the build values; blank goes back to the build values.
+ *
+ * A key from local.properties is compiled into the APK you build for yourself. Do not hand that APK to other people.
  */
 object CloudAiConfig {
-    val BASE_URL: String = BuildConfig.CLOUD_AI_BASE_URL.trimEnd('/')
-    val API_KEY: String = BuildConfig.CLOUD_AI_API_KEY
-    val MODEL: String = BuildConfig.CLOUD_AI_MODEL
+    val DEFAULT_BASE_URL: String = BuildConfig.CLOUD_AI_BASE_URL.trimEnd('/')
+    val DEFAULT_API_KEY: String = BuildConfig.CLOUD_AI_API_KEY
+    val DEFAULT_MODEL: String = BuildConfig.CLOUD_AI_MODEL
+
+    @Volatile private var baseUrlOverride: String? = null
+    @Volatile private var apiKeyOverride: String? = null
+    @Volatile private var modelOverride: String? = null
+
+    val BASE_URL: String get() = baseUrlOverride ?: DEFAULT_BASE_URL
+    val API_KEY: String get() = apiKeyOverride ?: DEFAULT_API_KEY
+    val MODEL: String get() = modelOverride ?: DEFAULT_MODEL
 
     /** Set after a wrong key or missing billing, so every later question does not wait on a service that will refuse it. Cleared when the app restarts. */
     @Volatile var disabledReason: String? = null
 
     val usable: Boolean get() = API_KEY.isNotBlank() && disabledReason == null
+
+    /**
+     * Blank or null clears an override, falling back to the build value. Any call also lifts [disabledReason]:
+     * a new key, address or model deserves another try, so a wrong key no longer keeps the service off until a restart.
+     */
+    fun applyOverrides(apiKey: String?, baseUrl: String?, model: String?) {
+        apiKeyOverride = apiKey?.trim()?.takeIf { it.isNotEmpty() }
+        baseUrlOverride = baseUrl?.trim()?.trimEnd('/')?.takeIf { it.isNotEmpty() }
+        modelOverride = model?.trim()?.takeIf { it.isNotEmpty() }
+        disabledReason = null
+    }
 }
 
 /** Chat and picture description over the OpenAI-style protocol (see OpenAiProtocol.kt). */
