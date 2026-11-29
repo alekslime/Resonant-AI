@@ -4,6 +4,7 @@ Commands.parse(text) returns one of:
   {"do": "open", "to": "home" | "lessons" | "quizzes" | "profile" | "settings"}
   {"do": "open", "to": "lesson" | "quiz", "id": "..."}
   {"do": "back"}
+  {"do": "quiz", "to": "generate", "id": "<what was said>"}   "test me" / "me testo": the phone makes a quiz
   {"say": "..."}   the agent should answer aloud (a name was not found, or is unclear)
   None             the text is not a command
 
@@ -11,6 +12,7 @@ The lesson and quiz names come from the phone (set_catalog), so nothing is hard-
 """
 import json
 import re
+import unicodedata
 
 VERBS = {
     "open", "go", "take", "show", "launch", "start", "play", "read", "begin", "bring",
@@ -31,6 +33,17 @@ GATE = re.compile(
 )
 # "how am i doing" opens the profile, where the spoken summary lives.
 PROFILE_PHRASE = re.compile(r"\bhow am i (doing|going)\b")
+# "test me" makes a quiz on the phone (it plays in the swipe quiz screen). Only these two phrases:
+# "quiz me" and "start a quiz" stay with the spoken quiz in voice_quiz.py. Keep in step with
+# QuizGenerator.triggers in the app.
+QUIZ_REQUEST = re.compile(r"\b(test me|me testo)\b")
+
+
+def is_quiz_request(text: str) -> bool:
+    """True for "test me" and "me testo". Accents are dropped first, so Albanian "më testo" counts."""
+    t = unicodedata.normalize("NFKD", text.lower())
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    return bool(QUIZ_REQUEST.search(" ".join(re.sub(r"[^a-z' ]", " ", t).split())))
 # Words that mean the profile when they are all the student says (after the filler is removed).
 PROFILE_WORDS = ({"profile"}, {"progress"}, {"stats"}, {"statistics"}, {"account"})
 INTENTS = {"home", "lessons", "quizzes", "profile", "settings", "back", "lesson", "quiz"}
@@ -112,6 +125,8 @@ class Commands:
         return {"do": "open", "to": intent}
 
     def parse(self, text: str) -> dict | None:
+        if is_quiz_request(text):
+            return {"do": "quiz", "to": "generate", "id": text.strip()[:200]}
         if PROFILE_PHRASE.search(text.lower()):
             return {"do": "open", "to": "profile"}
         words = words_of(text)

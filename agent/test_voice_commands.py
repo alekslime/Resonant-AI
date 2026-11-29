@@ -1,9 +1,40 @@
 """Tests for the spoken app commands. Run from agent/:  python -m unittest test_voice_commands"""
 import unittest
 
-from voice_commands import Commands
+from voice_commands import Commands, is_quiz_request
 
 PROFILE = {"do": "open", "to": "profile"}
+
+
+class QuizRequestTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.c = Commands()
+
+    def test_test_me_makes_a_quiz_and_keeps_what_was_said(self) -> None:
+        for text in ["test me", "Test me!", "ok, test me on cells please", "Me testo.", "me testo sulle cellule"]:
+            with self.subTest(text=text):
+                command = self.c.parse(text)
+                self.assertEqual(command["do"], "quiz")
+                self.assertEqual(command["to"], "generate")
+                self.assertEqual(command["id"], text.strip())
+
+    def test_albanian_with_the_accent_counts(self) -> None:
+        for text in ["Më testo", "më testo!", "ju lutem më testo mua"]:
+            with self.subTest(text=text):
+                self.assertTrue(is_quiz_request(text))
+                self.assertEqual(self.c.parse(text)["do"], "quiz")
+
+    def test_the_spoken_quiz_phrases_are_left_alone(self) -> None:
+        for text in ["quiz me", "start a quiz", "give me a quiz", "let's do a quiz"]:
+            with self.subTest(text=text):
+                command = self.c.parse(text)
+                self.assertTrue(command is None or command.get("do") != "quiz")
+
+    def test_other_sentences_with_test_in_them_are_not_a_quiz(self) -> None:
+        for text in ["how do I test my code", "what is a latest test", "contest me"]:
+            with self.subTest(text=text):
+                command = self.c.parse(text)
+                self.assertTrue(command is None or command.get("do") != "quiz")
 
 
 class ProfileCommandTest(unittest.TestCase):
