@@ -37,6 +37,9 @@ object OfflineAnswers {
      */
     private const val MIN_SCORE = 4
 
+    /** The "no lesson on that" reply names at most this many topics. */
+    private const val MAX_TOPICS_SPOKEN = 6
+
     private const val PREFACE = "I can't reach the AI server, so this is from the lesson."
 
     // Question and request words are dropped: "what", "how" and "explain" are in almost
@@ -82,10 +85,12 @@ object OfflineAnswers {
         }
 
         val section = when {
-            best != null && bestScore >= MIN_SCORE -> best
             // A question made only of the lesson's own words ("binary search", "tell me
-            // about binary search") is asking for the lesson itself: start at the top.
+            // about binary search", "acids and bases") is asking for the lesson itself: start
+            // at the top. This wins over a keyword hit in another lesson ("acid" also
+            // appears in the digestion lesson), which would answer a different question.
             topicLesson != null -> topicLesson.sections.firstOrNull()
+            best != null && bestScore >= MIN_SCORE -> best
             else -> null
         }
 
@@ -120,7 +125,9 @@ object OfflineAnswers {
         return when (topics.size) {
             0 -> "There are no lessons to answer from yet."
             1 -> "Try asking about ${topics[0]}."
-            else -> "Try asking about ${topics.dropLast(1).joinToString(", ")} or ${topics.last()}."
+            // With dozens of lessons the full list takes a minute to hear: name a few and point to the list.
+            in 2..MAX_TOPICS_SPOKEN -> "Try asking about ${topics.dropLast(1).joinToString(", ")} or ${topics.last()}."
+            else -> "Try asking about ${topics.take(MAX_TOPICS_SPOKEN - 1).joinToString(", ")}, or any other lesson in the list."
         }
     }
 
