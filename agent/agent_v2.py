@@ -79,6 +79,9 @@ HOSTED_TTS_VOICE = (os.getenv("HOSTED_TTS_VOICE") or ("Ashley" if ALBANIAN or AU
 ALBANIAN_NOTE = (
     " The student speaks Albanian. Always answer in Albanian (shqip), in simple, natural spoken Albanian, "
     "even if the question or their material is in another language, unless they ask for another language."
+    " If what the student said makes no sense, or looks like a misheard transcript, do not guess what they meant and do not answer a different question. "
+    "Say in Albanian that you did not hear well and ask them to say it again slowly. "
+    "Never ask whether something is bothering them unless they say so."
 )
 AUTO_NOTE = (
     " The student may speak any of these languages: " + ", ".join(LANG_NAMES.get(x, x) for x in LANGS) + ". "
