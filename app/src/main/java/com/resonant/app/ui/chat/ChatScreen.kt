@@ -74,6 +74,9 @@ import androidx.core.content.ContextCompat
 import com.resonant.app.content.ChatData
 import com.resonant.app.content.ChatExchange
 import com.resonant.app.content.ChatHistoryStore
+import com.resonant.app.content.GeneratedQuizStore
+import com.resonant.app.content.QuizGenerator
+import com.resonant.app.content.QuizProgressStore
 import com.resonant.app.content.LessonData
 import com.resonant.app.content.LessonLibrary
 import com.resonant.app.content.MaterialContext
@@ -92,6 +95,9 @@ import com.resonant.app.network.ChatMessage
 import com.resonant.app.network.CloudAiConfig
 import com.resonant.app.network.OllamaClient
 import com.resonant.app.network.OpenAiClient
+import com.resonant.app.network.QuizAi
+import androidx.compose.foundation.layout.heightIn
+import com.resonant.app.ui.theme.controlShape
 import com.resonant.app.phoneai.PhoneAi
 import com.resonant.app.phoneai.PhoneAiSupport
 import com.resonant.app.network.OllamaConfig
@@ -155,6 +161,8 @@ fun ChatScreen(
     onBack: () -> Unit,
     onOpenSettings: () -> Unit = {},
     onVoiceCommand: (LiveCommand) -> Unit = {},
+    /** Opens a quiz made in this chat, in the same swipe screen as every other quiz. */
+    onOpenQuiz: (String) -> Unit = {},
     liveMode: Boolean = false
 ) {
     val context = LocalContext.current
@@ -329,6 +337,8 @@ fun ChatScreen(
     // What we last learned about the AI server: null = not known yet, false = unusable, so
     // questions go to the lessons (after a quick look), true = fine.
     var serverUp by remember { mutableStateOf<Boolean?>(null) }
+    // Set by Live (a command from the agent) when someone asks to be tested; see makeQuiz.
+    var quizTrigger by remember { mutableStateOf<String?>(null) }
 
     fun flatten(list: List<ChatExchange>): List<FlatChatUnit> =
         list.flatMapIndexed { ei, exchange ->
@@ -338,7 +348,11 @@ fun ChatScreen(
     // Spoken commands from the agent ("open the lessons") move the app.
     LaunchedEffect(liveMode) {
         if (!liveMode) return@LaunchedEffect
-        liveKitManager.commands.collect { onVoiceCommand(it) }
+        liveKitManager.commands.collect { cmd ->
+            // "Test me": the agent hears it, says so, and asks the phone to make the quiz
+            // ({"do":"quiz","to":"generate","id":"<what was said>"}). See agent/voice_commands.py.
+            if (cmd.action == "quiz" && cmd.target == "generate") quizTrigger = cmd.id.ifBlank { "test me" } else onVoiceCommand(cmd)
+        }
     }
 
     // Live mode: captions from the PC agent become normal Chat exchanges, so they show on screen
@@ -406,7 +420,110 @@ fun ChatScreen(
         statusText = ""
     }
 
+    // Eyes-free rule: with the live mic open the app must not speak (the agent would answer it),
+    // so a problem is a buzz then, and said out loud otherwise.
+    fun quizProblem(spoken: String) {
+        if (liveMode && liveMicOn) {
+            resetBusy()
+            haptics.play(HapticPattern.ERROR)
+        } else {
+            handleError(spoken)
+        }
+    }
+
+    // "Test me" / "me testo": make a quiz from the open lesson (or, with none open, from what was just
+    // talked about), save it so it is first in Quizzes, and offer it here. It then plays in the same
+    // swipe screen as every other quiz. Cancels like a question does: tap the center.
+    fun makeQuiz(userText: String) {
+        cancelRequest()
+        askedThisSession = true
+        val myId = requestId
+        thinking = true
+        statusText = "Making a quiz…"
+        requestJob = scope.launch {
+            val ticker = launch {
+                var waited = 0L
+                while (true) {
+                    delay(THINKING_TICK_MS)
+                    waited += THINKING_TICK_MS
+                    if (waited % THINKING_SPOKEN_EVERY_MS == 0L && !(liveMode && liveMicOn)) {
+                        audio.announce("Still making your quiz. Tap the center to cancel.")
+                    } else {
+                        haptics.play(HapticPattern.THINKING)
+                    }
+                }
+            }
+            try {
+                val lesson = activeMaterial()
+                val material = if (lesson != null) {
+                    MaterialContext.text(lesson, MaterialContext.CLOUD_MAX_CHARS)
+                } else {
+                    exchanges.takeLast(6).joinToString(" ") { ex ->
+                        ex.userText + " " + ex.assistantChunks.joinToString(" ") { it.text }
+                    }.trim()
+                }
+                if (material.isBlank()) {
+                    quizProblem("Tell me what to quiz you on, or open a lesson first. Then say test me.")
+                    return@launch
+                }
+                val quizId = "quiz_gen_${System.currentTimeMillis()}"
+                val quiz = withContext(Dispatchers.IO) { QuizAi.generate(context, material, userText, quizId) }
+                if (requestId != myId) return@launch
+                if (quiz == null) {
+                    quizProblem("I couldn't make a quiz right now. Tap the center to try again.")
+                    return@launch
+                }
+                withContext(Dispatchers.IO) { GeneratedQuizStore.add(context, quiz) }
+                if (requestId != myId) return@launch
+
+                val unit = SemanticUnit("e${exchanges.size}u0", QuizGenerator.readyMessage(quiz))
+                exchanges = exchanges + ChatExchange(userText, listOf(unit), quizId = quiz.id)
+                val f = flatten(exchanges)
+                flatIndex = f.lastIndex
+                lastExchangeIndex = f.last().exchangeIndex
+                thinking = false
+                statusText = ""
+                // Live with the mic open: anything the app says would be heard by the agent, so a buzz instead.
+                if (liveMode && liveMicOn) {
+                    haptics.play(HapticPattern.CONFIRM)
+                } else {
+                    audio.setQueue(
+                        f.map { it.unit },
+                        startIndex = f.lastIndex,
+                        autoAdvance = true,
+                        queueBehindAnnouncement = true
+                    )
+                }
+                val snapshot = exchanges
+                scope.launch(Dispatchers.IO) { ChatHistoryStore.save(context, snapshot) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (requestId == myId) {
+                    Log.w("ResonantChat", "Making a quiz failed", e)
+                    quizProblem("I couldn't make a quiz right now. Tap the center to try again.")
+                }
+            } finally {
+                ticker.cancel()
+                if (requestId == myId) {
+                    thinking = false
+                    statusText = ""
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(quizTrigger) {
+        val request = quizTrigger ?: return@LaunchedEffect
+        quizTrigger = null
+        makeQuiz(request)
+    }
+
     fun askModel(userText: String) {
+        if (QuizGenerator.isQuizRequest(userText)) {
+            makeQuiz(userText)
+            return
+        }
         cancelRequest()
         askedThisSession = true
         val myId = requestId
@@ -936,6 +1053,22 @@ fun ChatScreen(
 
     val flat = flatten(exchanges)
     val current = flat.getOrNull(flatIndex)
+    val currentQuizId = exchanges.getOrNull(current?.exchangeIndex ?: exchanges.lastIndex)?.quizId
+
+    fun openCurrentQuiz() {
+        val id = currentQuizId ?: return
+        scope.launch {
+            val quiz = withContext(Dispatchers.IO) { GeneratedQuizStore.find(context, id) }
+            if (quiz == null) {
+                quizProblem("That quiz is no longer available.")
+                return@launch
+            }
+            QuizProgressStore.markInProgress(context, quiz.id, quiz.questions.size)
+            haptics.play(HapticPattern.SELECT)
+            if (!(liveMode && liveMicOn)) audio.announce("Opening ${quiz.title}.")
+            onOpenQuiz(quiz.id)
+        }
+    }
     val unitSpeaking by audio.isSpeaking.collectAsState()
     val announcing by audio.isAnnouncing.collectAsState()
     val audioSpeaking = unitSpeaking || announcing // Resonant is talking: a reply, or the app itself
@@ -1097,7 +1230,7 @@ fun ChatScreen(
                         if (quietLive) haptics.play(HapticPattern.EDGE) else { audio.togglePause(); haptics.play(HapticPattern.CONFIRM) }
                     }
                     InteractionZone.CENTER -> onAskTapped()
-                    InteractionZone.RIGHT_EDGE -> {}
+                    InteractionZone.RIGHT_EDGE -> openCurrentQuiz()
                 }
                 is ResonantGesture.DoubleTap -> if (gesture.zone == InteractionZone.LEFT_EDGE) {
                     if (quietLive) haptics.play(HapticPattern.EDGE) else audio.repeatCurrent()
@@ -1190,6 +1323,7 @@ fun ChatScreen(
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
+                        if (exchange?.quizId != null) StartQuizButton(onClick = { openCurrentQuiz() })
                         UserLine(statusText.ifEmpty { nextUser ?: "" })
                     }
                 }
@@ -1214,6 +1348,32 @@ private fun UserLine(text: String) {
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth(0.55f)
+        )
+    }
+}
+
+/** Shown under a reply that made a quiz. The right edge of the screen does the same, for people who do not look. */
+@Composable
+private fun StartQuizButton(onClick: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
+            .heightIn(min = MinTouchTarget)
+            .clip(controlShape())
+            .background(BrandInk)
+            .controlBorder(controlShape())
+            .clickable(onClick = onClick)
+            .semantics { role = Role.Button; contentDescription = "Start quiz" },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            "Start quiz",
+            fontFamily = MetropolisBlack,
+            fontWeight = FontWeight.Bold,
+            fontSize = 18.sp,
+            color = ResonantOnInk,
+            modifier = Modifier.padding(vertical = 14.dp)
         )
     }
 }

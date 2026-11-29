@@ -45,7 +45,7 @@ object ChatHistoryStore {
                     val unit = chunksArray.getJSONObject(j)
                     SemanticUnit(unit.getString("id"), unit.getString("text"))
                 }
-                ChatExchange(obj.getString("userText"), chunks)
+                ChatExchange(obj.getString("userText"), chunks, obj.optString("quizId").ifEmpty { null })
             }
         } catch (e: Exception) {
             emptyList()
@@ -67,6 +67,7 @@ object ChatHistoryStore {
                 chunksArray.put(u)
             }
             obj.put("assistantChunks", chunksArray)
+            exchange.quizId?.let { obj.put("quizId", it) }
             array.put(obj)
         }
         try {
