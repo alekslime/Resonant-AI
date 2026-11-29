@@ -59,5 +59,7 @@ data class QuizSet(
 
 data class ChatExchange(
     val userText: String,
-    val assistantChunks: List<SemanticUnit>
+    val assistantChunks: List<SemanticUnit>,
+    /** Set when this exchange offers a generated quiz (Test me quiz). Null for ordinary answers. */
+    val quizId: String? = null
 )
