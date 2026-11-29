@@ -10,8 +10,6 @@ import com.resonant.app.content.QuizData
 import com.resonant.app.core.ResonantPrefs
 import io.livekit.android.LiveKit
 import io.livekit.android.room.Room
-import io.livekit.android.token.TokenRequestOptions
-import io.livekit.android.token.TokenSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -46,7 +44,6 @@ class LiveKitManager(
     context: Context
 ) {
     companion object {
-        private const val TOKEN_SERVER_ID = "resonant1-lmusel"
         private const val AGENT_MATERIAL_CHARS = 4000
     }
 
@@ -285,23 +282,16 @@ class LiveKitManager(
         return true
     }
 
-    private val tokenSource =
-        TokenSource.fromDevelopmentTokenServer(TOKEN_SERVER_ID)
-
     /**
-     * Server address and join token. From our own token server when `live.tokenUrl` is set in
-     * local.properties, otherwise from LiveKit's dev sandbox (testing only).
+     * Server address and join token, from our own token server. The address and key come from Server
+     * setup on the phone, or `live.tokenUrl` and `live.tokenKey` in local.properties. With no address set
+     * this throws [TokenNotSetException]; no LiveKit project is hardcoded in the app.
      */
     private suspend fun fetchCredentials(participantName: String): Pair<String, String> {
         val prefs = ResonantPrefs(appContext)
         val tokenUrl = prefs.liveTokenUrl ?: BuildConfig.LIVE_TOKEN_URL
         val tokenKey = prefs.liveTokenKey ?: BuildConfig.LIVE_TOKEN_KEY
-        if (tokenUrl.isBlank()) {
-            val credentials = tokenSource.fetch(
-                TokenRequestOptions(participantName = participantName)
-            ).getOrThrow()
-            return credentials.serverUrl to credentials.participantToken
-        }
+        if (tokenUrl.isBlank()) throw TokenNotSetException()
         return withContext(Dispatchers.IO) {
             val connection = URL("$tokenUrl?name=${URLEncoder.encode(participantName, "UTF-8")}")
                 .openConnection() as HttpURLConnection

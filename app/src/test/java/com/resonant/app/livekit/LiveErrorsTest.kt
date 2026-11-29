@@ -101,4 +101,11 @@ class LiveErrorsTest {
         )
         all.forEach { assertTrue(it.spoken, it.spoken.length <= 220 && it.short.length <= 24) }
     }
+
+    @Test
+    fun no_token_address_says_to_set_one_in_server_setup() {
+        val e = token(TokenNotSetException())
+        assertEquals("No token address", e.short)
+        assertTrue(e.spoken.contains("Server setup"))
+    }
 }

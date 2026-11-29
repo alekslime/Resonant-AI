@@ -12,6 +12,9 @@ enum class ConnectPhase { TOKEN, ROOM }
 /** The PC's token server answered, but not with a token. */
 class TokenServerException(val code: Int) : IOException("Token server answered $code")
 
+/** No token address is set anywhere (Server setup or local.properties), so there is nowhere to ask for a join token. */
+class TokenNotSetException : IOException("No token address is set")
+
 /** What the person hears and reads when Live cannot connect. */
 data class LiveError(val spoken: String, val short: String)
 
@@ -35,9 +38,15 @@ object LiveErrors {
         val timedOut = causes.any { it is SocketTimeoutException || it is NoRouteToHostException }
         val refused = causes.any { it is ConnectException }
         val unknownHost = causes.any { it is UnknownHostException }
+        val notSet = causes.any { it is TokenNotSetException }
 
         return when (phase) {
             ConnectPhase.TOKEN -> when {
+                notSet -> LiveError(
+                    "No token address is set. Open Debug Mode, then Server setup, and enter your PC's token address. " +
+                        "Then go back and open Chat again.",
+                    "No token address"
+                )
                 token != null -> tokenServerAnswer(token.code)
                 timedOut -> LiveError(
                     "I can't reach your PC. Check that it is on and on the same Wi-Fi as this phone. " +
