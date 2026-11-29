@@ -1,4 +1,6 @@
 .env
+.env.bak
+profiles/
 .venv/
 __pycache__/
 
