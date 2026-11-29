@@ -268,6 +268,10 @@ class Conversation:
         log.info("COMMAND: %s", command)
         if "say" in command:
             await self._speak_fixed([command["say"]], t_start)
+        elif command.get("do") == "quiz":
+            # The phone makes the quiz (it can take a while) and buzzes when it is ready.
+            await self._speak_fixed(["Making your quiz. Your phone will buzz when it is ready."], t_start)
+            await self.send_command(command)
         else:
             await self.send_command(command)
 
