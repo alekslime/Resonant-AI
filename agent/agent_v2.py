@@ -50,7 +50,7 @@ from agent import (  # constants and small helpers shared with the old agent
     SYSTEM_PROMPT, TTS_RATE, USE_CLOUD, WHISPER_MODEL, frames_to_16k_mono, is_stop_phrase,
     split_chunk, tutor_ask,
 )
-from voice_commands import Commands
+from voice_commands import Commands, is_quiz_request
 from voice_quiz import Quiz
 
 log = logging.getLogger("resonant-agent-v2")
@@ -500,6 +500,19 @@ class Tutor(Agent):
         """True when this was a stop word, a screen command or a quiz turn (so the model is not asked)."""
         if is_stop_phrase(text) or ((ALBANIAN or AUTO) and fold(text) in SQ_STOP):
             return True  # talking over her already stopped her; "stop" itself needs no answer
+        if is_quiz_request(text) and not self.quiz.in_progress():
+            # "Test me" / "më testo": the phone makes a swipe quiz. Checked before the language gate
+            # below, so it works in Albanian and auto modes too. The phone buzzes when it is ready.
+            albanian = ALBANIAN or (AUTO and self.lang_state.lang != "en")
+            self.session.say(
+                "Po e përgatis kuizin. Telefoni do të dridhet kur të jetë gati." if albanian
+                else "Making your quiz. Your phone will buzz when it is ready.",
+                add_to_chat_ctx=False,
+            )
+            command = {"do": "quiz", "to": "generate", "id": text.strip()[:200]}
+            log.info("COMMAND: %s", command)
+            await self.phone.send_command(command)
+            return True
         if ALBANIAN or (AUTO and self.lang_state.lang != "en"):
             return False  # screen commands and the quiz are English only for now
         command = None if self.quiz.in_progress() else self.commands.parse(text)
