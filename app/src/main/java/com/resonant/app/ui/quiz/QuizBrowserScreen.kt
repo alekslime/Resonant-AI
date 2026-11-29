@@ -54,7 +54,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.resonant.app.content.GeneratedQuizStore
 import com.resonant.app.content.QuizData
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.resonant.app.content.QuizProgressStore
 import com.resonant.app.content.QuizProgressStore.QuizProgress
 import com.resonant.app.content.QuizProgressStore.Status
@@ -131,7 +134,8 @@ fun QuizBrowserScreen(
     val debug = LocalDebugState.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val quizSets = QuizData.allQuizSets
+    // Quizzes made in Chat come first, newest on top, then the built-in ones. Loaded below.
+    var quizSets by remember { mutableStateOf(QuizData.allQuizSets) }
 
     var index by remember { mutableIntStateOf(0) }
     var progressMap by remember { mutableStateOf<Map<String, QuizProgress>>(emptyMap()) }
@@ -141,8 +145,10 @@ fun QuizBrowserScreen(
     LaunchedEffect(Unit) {
         debug.setScreen("Quizzes")
         progressMap = QuizProgressStore.loadAll(context)
+        val sets = withContext(Dispatchers.IO) { GeneratedQuizStore.allWithBuiltIn(context) }
+        quizSets = sets
         audio.setQueue(
-            quizSets.mapIndexed { i, q ->
+            sets.mapIndexed { i, q ->
                 val p = progressMap[q.id] ?: QuizProgress()
                 SemanticUnit(
                     "quiz_browser_$i",
@@ -154,7 +160,7 @@ fun QuizBrowserScreen(
             autoAdvance = false
         )
         audio.index.collect { idx ->
-            index = idx.coerceIn(0, (quizSets.size - 1).coerceAtLeast(0))
+            index = idx.coerceIn(0, (sets.size - 1).coerceAtLeast(0))
         }
     }
 
