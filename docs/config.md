@@ -16,6 +16,7 @@ hardcoded in the app any more.
 | Ollama address and model on the PC (`OLLAMA_*`) | `agent/.env` | Restart `agent_v2.py` |
 | Picture model on the phone (`ollama.visionModel`) | `local.properties` only | Rebuild |
 | Voice mode, language, hosted model ids (`VOICE_*`, `HOSTED_*`) | `agent/.env` | Restart `agent_v2.py` |
+| Albanian voice from Microsoft (`HOSTED_TTS=edge:sq-AL-AnilaNeural` or `edge:sq-AL-IlirNeural`), Albanian-only mode. Needs `agent/edge_voice.py` and `pip install edge-tts`. The hosted voice stays as the fallback | `agent/.env` | Restart `agent_v2.py` |
 | Gemini, Groq, Cartesia keys (bake-off) | `agent/.env` | Next run of `bakeoff.py` |
 | Whisper and on-phone AI download addresses | Constants in `WhisperModelManager.kt` and `PhoneAiModelManager.kt` (Hugging Face, not tied to an account) | Rebuild |
 
