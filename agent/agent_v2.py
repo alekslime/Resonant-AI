@@ -696,6 +696,7 @@ async def entrypoint(ctx: JobContext) -> None:
         tutor,
         room=ctx.room,
         room_options=room_io.RoomOptions(text_input=False, text_output=False),
+        record=False,
     )
     await phone.set_state("listening")
     try:
