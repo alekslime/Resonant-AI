@@ -41,6 +41,11 @@ agent to join instead of falling back.
 - **Every new theme must keep its card, bar and button edges visible** (3:1 against the screen, or an outline). `ThemePaletteTest` checks it; the default theme is exempt on purpose (Figma brand look).
 - Test on the phone after each step. Say plainly what was not tested.
 
+## Priority now (2026-11-29)
+Presentation to Fondacioni Se Bashku about 2026-12-05. Do these two before anything else in the checklist; the visual polish items below wait. Details in `PROJECT_STATUS.txt`.
+- [ ] 1. Real user testing: a session with blind or low-vision students. Consent first, and no real student recordings through free-tier services. Watch where they get stuck, check TalkBack coexistence (untested), and write down what they say plainly
+- [ ] 2. Albanian usage end to end: re-record and run `agent/bakeoff.py`, a native speaker rates the voices, pick one STT and one TTS and wire in a single Albanian STT (drop dual transcription). Latency is about 2.4 s now (not measured yet). Albanian tutor prompt, spoken commands in Albanian, backup screen recording
+
 ## Checklist
 - [x] LiveKit connection layer, PC agent (VAD -> STT -> Ollama -> Kokoro), mic handling
 - [x] Agent state -> dots, status line, cues; missing-agent detection (12 s); exchanges in Chat history
