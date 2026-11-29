@@ -4,9 +4,9 @@ import android.content.Context
 import com.resonant.app.BuildConfig
 import com.resonant.app.content.LessonData
 import com.resonant.app.content.LessonLibrary
+import com.resonant.app.content.GeneratedQuizStore
 import com.resonant.app.content.MaterialContext
 import com.resonant.app.content.MaterialStore
-import com.resonant.app.content.QuizData
 import com.resonant.app.core.ResonantPrefs
 import io.livekit.android.LiveKit
 import io.livekit.android.room.Room
@@ -150,7 +150,7 @@ class LiveKitManager(
         val lessons = JSONArray()
         LessonData.allLessons.forEach { lessons.put(JSONArray().put(it.id).put(it.title)) }
         val quizzes = JSONArray()
-        QuizData.allQuizSets.forEach { quizzes.put(JSONArray().put(it.id).put(it.title)) }
+        GeneratedQuizStore.allWithBuiltIn(appContext).forEach { quizzes.put(JSONArray().put(it.id).put(it.title)) }
         return JSONObject().put("lessons", lessons).put("quizzes", quizzes).toString()
     }
 
