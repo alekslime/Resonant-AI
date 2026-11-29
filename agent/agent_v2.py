@@ -89,9 +89,11 @@ AUTO_NOTE = (
     "unless they ask for another language."
 )
 # Spoken stop / continue / repeat in Albanian, compared without accents (the transcript may drop the ë and ç).
-SQ_STOP = {"ndalo", "ndalu", "ndaloje", "mjaft", "mjaft tani", "prit", "hesht", "heshtje", "mos fol", "harroje", "anulo"}
-SQ_CONTINUE = {"vazhdo", "vazhdo te lutem", "vazhdo me tej", "po vazhdo", "ec me tej", "me tej"}
-SQ_REPEAT = {"perserite", "perserite te lutem", "thuaje perseri", "thuaje edhe nje here", "edhe nje here", "perseri", "nje here tjeter"}
+SQ_STOP = {"ndalo", "ndalu", "ndaloje", "mjaft", "mjaft tani", "prit", "hesht", "heshtje", "mos fol", "harroje", "anulo", "stop"}
+SQ_CONTINUE = {"vazhdo", "vazhdo te lutem", "vazhdo me tej", "po vazhdo", "ec me tej", "me tej", "continue", "go on", "keep going"}
+SQ_REPEAT = {"perserite", "perserite te lutem", "thuaje perseri", "thuaje edhe nje here", "edhe nje here", "perseri", "nje here tjeter",
+              "repeat", "repeat it", "repeat that", "say it again", "again",
+              "per sarita", "per serita"}  # the last two: how the recognizer often hears "perserite"
 
 
 def fold(text: str) -> str:
@@ -592,6 +594,8 @@ def prewarm(proc: agents.JobProcess) -> None:
     proc.userdata["whisper"] = proc.userdata["kokoro"] = proc.userdata["langid"] = None
     if HOSTED:
         log.info("hosted backend: LiveKit Inference does the STT, the LLM and the TTS")
+        if HOSTED_TTS.startswith("edge:"):
+            import edge_voice  # noqa: F401  (about 2 s to import: do it here, not in the first session)
         if AUTO:  # a small local Whisper that only identifies the language of each turn
             from faster_whisper import WhisperModel
 
