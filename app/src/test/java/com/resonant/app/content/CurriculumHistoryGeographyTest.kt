@@ -100,7 +100,7 @@ class CurriculumHistoryGeographyTest {
             return lessons.firstOrNull { l -> l.sections.any { "${it.title}." == title || it.title == title } }?.id
         }
         assertEquals("lesson_illyrians", lessonOf("who was queen teuta"))
-        assertEquals("lesson_ancient_greece", lessonOf("what is democracy"))
+        assertEquals("lesson_ancient_greece", lessonOf("who were the spartans"))
         assertEquals("lesson_skanderbeg", lessonOf("who was skanderbeg"))
         assertEquals("lesson_industrial_revolution", lessonOf("what was the steam engine"))
         assertEquals("lesson_maps", lessonOf("what is a map legend"))
