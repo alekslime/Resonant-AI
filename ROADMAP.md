@@ -1,6 +1,6 @@
 # Resonant roadmap (for AI agents)
 
-Read this first, keep it short, tick items off as you finish them.
+Read this first, keep it short, tick items off as you finish them. Last updated 2026-11-30.
 
 ## What this is
 Android app (Kotlin/Compose). It is built to work eyes-free: gestures, haptics, spoken
@@ -16,6 +16,8 @@ If the agent is not there (never joins within 12 s, or Offline), typed text fall
 phone -> Ollama directly + the phone's own TTS voice. Typing right after opening Chat waits for the
 agent to join instead of falling back.
 
+Target users: blind and low-vision students, lower secondary (grades 6 to 9, grade 7 as the anchor). High school students are a good fit as testers using their own imported material (not tested). Nothing here has been tested with real users yet.
+
 ## Where things are
 - `app/.../ui/chat/ChatScreen.kt` - Live UI and lifecycle (`askTyped`, `askTypedOnPhone`)
 - `app/.../livekit/LiveKitManager.kt`, `LiveKitState.kt` - the only LiveKit code on Android (`sendText`)
@@ -25,14 +27,18 @@ agent to join instead of falling back.
 - `agent/agent.py` - PC agent (`submit`, `submit_text`, `text_signal`). Venv in `agent/.venv`
 - `agent/token_server.py` - gives the phone a LiveKit token (port 8787)
 - `dev.ps1` - repo root. Starts Ollama, token server and agent in three windows. `dev.sh` is the Linux version (one terminal); `scripts/setup-linux.sh` is the one-time Linux setup, see `docs/linux.md`
+- Content (lessons and quizzes): `content/LessonData.kt` and `content/QuizData.kt` hold the first 6 and 4, then append `MoreContent` (12 + 14), `CurriculumContent` (9 + 9) and the four `Curriculum*` waves below. `content/Curriculum.kt` is the catalog (area, subject, grade, `listTitle`, `sortKey`, `categoryFor`). `OfflineAnswers.kt` answers from the lessons when no AI server is reachable
 - Design system (the "Design pass" below): `ui/theme/ThemePalette.kt` (colors, outlines, card/button radius per theme), `ThemeBorders.kt` (`cardBorder`, `controlBorder`, `cardShape()`, `controlShape()`), `Dimens.kt` (`MinTouchTarget`), `Motion.kt` (`ActiveMotion`), `ui/components/Press.kt` (`pressScale`), `ui/components/FocusFade.kt` (`focusColor`)
 - Motion and life (the "Alive" items below): `ui/components/Enter.kt` (`enterStagger`, `focusLift`, `focusGlow` = the resonance ping, `GlowTiming`), `ui/components/Press.kt` (`pressScale`, `SpringFeel`), `ui/components/DotsPing.kt` (ping behind the dots), `ui/components/ResonantSurface.kt` (`AmbientMotion`, the slow background drift), `ui/theme/MotionProfile.kt` (per-theme motion personality: standard, gentle, quiet, clear), `ui/theme/ThemeTypeDefaults.kt` (per-theme starting font and spacing; `ActiveFont.chosen` / `ActiveSpacing.chosen` say whether the person picked)
 - Profile: `ui/profile/ProfileScreen.kt`, `ProfileSummary.kt` (`ProfileMotion`, `BrailleAvatar`), `ProfileMotion.kt` (`CountUp`, `AvatarMotion`), `Milestones.kt` (rules), `content/MilestoneStore.kt` (which milestones were already celebrated)
+- Test me (generated quizzes): `network/QuizAi.kt`, `content/QuizGenerator.kt`, `content/GeneratedQuizStore.kt`, `ChatExchange.quizId` in `content/ContentModels.kt`, `agent/voice_commands.py`
 - `app/.../gestures/GestureManager.kt` - the touch detector. `GestureSurface` options: `twoFingerSwipe` (a vertical swipe needs two fingers, one finger scrolls), `contentScrolls` (read touches before a scrolling list; defaults to `twoFingerSwipe`), `ignoreChildTaps` (a tap an item handled is not also a centre tap)
 
 ## Rules
-- Small steps. One commit per step, `git push` after every commit. Prefix: `feat:` `fix:` `docs:`.
-- Never commit `agent/.env`, `agent/models/`, `.venv`, keys or tokens.
+- Small steps. One commit per step (one file where it makes sense), `git push` after every commit. Prefix: `feat:` `fix:` `docs:` `test:` `chore:`.
+- **Work on `main` only.** No other branches (user decision, 2026-11-30). Push straight to `main`.
+- Never commit `agent/.env`, `agent/models/`, `.venv`, keys or tokens. Never use `git add .` or `git add -A`: `app/src/main/cpp/whisper.cpp` always shows "modified content" (a local clone, leave it) and scratch files like `*.patch` must not get in.
+- Before replacing a file the user may have edited, ask for its current copy or `git diff`. A zip older than the working tree once erased an uncommitted `quizId` field and broke the build on `main`. New files in a tar.gz are safe; edits to existing files go in as one-line changes.
 - LiveKit code stays behind `LiveKitManager`. No new screens: Live stays in Chat.
 - Eyes-free first: every state change needs a haptic, sound or spoken cue, not only a visual one.
 - The app's own speech must never play while the live mic is open (the agent would answer it).
@@ -40,13 +46,16 @@ agent to join instead of falling back.
 - **Motion goes through `ActiveMotion`.** Never read `Settings.Global.ANIMATOR_DURATION_SCALE` directly. Use `ActiveMotion.reduce` or `ActiveMotion.ms(base)` (0 when reduced). Every new animation must be off or instant with Reduce motion, and must never be the only signal (haptic/sound/speech still carry it). No bouncing, and nothing that loops fast or flashes. Idle motion is allowed only when it is very slow (a lap of minutes), faint, and off with Reduce motion (the background drift). A theme can turn motion down further through `MotionProfile`; the light-sensitive and low-vision themes stay still.
 - **Shapes and sizes come from the theme.** Cards: `cardShape()` + `cardBorder(...)`. Buttons and bars: `controlShape()` + `controlBorder(...)`. Anything you tap is at least `MinTouchTarget` (56 dp). Do not hard-code `RoundedCornerShape(28.dp)` or `RoundedCornerShape(50)`.
 - **Every new theme must keep its card, bar and button edges visible** (3:1 against the screen, or an outline). `ThemePaletteTest` checks it; the default theme is exempt on purpose (Figma brand look).
+- **Lesson content rules.** Five sections per lesson, the last titled "Key takeaway"; short sentences; numbers, dates and maths written as words (no digits, no symbols: nothing turns symbols into speech yet); section keywords are lowercase and never question words; quiz ids and question ids unique across the whole library; one quiz per lesson with the same subject and grade. Content is original summaries, never textbook text, and is called "sample lessons" until a teacher has checked it.
 - Test on the phone after each step. Say plainly what was not tested.
 
-## Priority now (2026-11-29)
-Presentation to Fondacioni Se Bashku about 2026-12-05. Do these two before anything else in the checklist; the visual polish items below wait. Details in `PROJECT_STATUS.txt`.
+## Priority now (2026-11-30)
+Presentation to Fondacioni Se Bashku about 2026-12-05 (the user says there is a week or more). Do these before anything else in the checklist; the visual polish items below wait. Details in `PROJECT_STATUS.txt`.
+- [ ] 0. Phone check of `main`, first. `assembleDebug` passed on 2026-11-30 for the Test me and first subjects-and-grades work, but nothing since (waves 2 to 5, 36 more lessons) has been built with Gradle or seen on the phone. Look at: the Lessons list with 63 entries (scrolling, long titles like "Grade 7 Biology: ...", appended lessons are not sorted by subject and grade across the whole list), play one new quiz, offline "tell me about acids" and "what is hydropower", and "Test me" (never run on a phone: live-mic-open case, a buzz instead of speech when the quiz is ready, and that the agent's spoken quiz still answers "quiz me" and "start a quiz")
 - [ ] 1. Real user testing: a session with blind or low-vision students. Consent first, and no real student recordings through free-tier services. Watch where they get stuck, check TalkBack coexistence (untested), and write down what they say plainly
 - [ ] 2. Albanian usage end to end: re-record and run `agent/bakeoff.py`, a native speaker rates the voices, pick one STT and one TTS and wire in a single Albanian STT (drop dual transcription). Latency is about 2.4 s now (not measured yet). Albanian tutor prompt, spoken commands in Albanian, backup screen recording
-- [x] Keys and accounts (2026-11-29): no LiveKit project is hardcoded in the app (`TokenNotSetException` when no token address is set). Cloud AI key, address and model are editable in Server setup (`CloudAiConfig.applyOverrides`). `agent/config.py` saves, switches and checks profiles. Not tested: the Android parts were never built or run (no SDK on the machine that wrote them); `config.py check` was only run against local mocks, never against the real LiveKit, Meta, Gemini or Groq services
+- [ ] 3. Demo path: pick one short path (open a Grade 7 Biology lesson, listen to a section, ask a question, take the quiz), rehearse it, and record a backup screen capture in case the venue Wi-Fi fails. Call the lessons "sample lessons" out loud
+- [x] Keys and accounts (2026-11-29): no LiveKit project is hardcoded in the app (`TokenNotSetException` when no token address is set). Cloud AI key, address and model are editable in Server setup (`CloudAiConfig.applyOverrides`). `agent/config.py` saves, switches and checks profiles. Not tested: the Android parts were never built or run on the machine that wrote them; `config.py check` was only run against local mocks, never against the real LiveKit, Meta, Gemini or Groq services
 
 ## Checklist
 - [ ] "Test me" / "me testo" makes a swipe quiz from the open lesson (or the last few exchanges): `agent/voice_commands.py` hears it, says so, and sends `{"do":"quiz","to":"generate"}`; the phone makes it (`network/QuizAi.kt` tries cloud, PC server, then phone AI; `content/QuizGenerator.kt` reads the JSON; `content/GeneratedQuizStore.kt` keeps up to 20, newest first). It is first in the Quiz list and Chat shows a Start quiz button (right-edge tap does the same). Typed "test me" with no agent uses the same path. Parser, store and agent phrases tested on the JVM / Python. The Kotlin compiles (assembleDebug passed 2026-11-30) but the feature has not been run on a phone: check the live-mic-open case (a buzz instead of speech when the quiz is ready), and that the agent's spoken quiz still answers "quiz me" and "start a quiz". `agent_v2.py` was changed too
@@ -60,7 +69,6 @@ Presentation to Fondacioni Se Bashku about 2026-12-05. Do these two before anyth
 - [x] Scrolling: one finger scrolls; a two-finger vertical swipe moves focus on Home, Lessons, Lesson, Quiz list and Settings. Quiz questions, Lesson mode and Chat still use one finger. Tutorial and README updated
 - [x] Tapping an item opens that item (not the focused one) on Home, Lessons, Quiz list, Settings and Lesson mode
 - [x] `OfflineAnswersTest` fixed (it now answers from the binary search lesson only)
-- [x] `content/CurriculumMore.kt` (2026-11-30): 12 more lessons and 12 quizzes (Biology 4, Physics 4, Chemistry 4, grades 7 to 9), several per subject and grade, so they sit outside the one-per-subject-and-grade tests of `CurriculumContent`. Now 39 lessons and 39 quizzes. Provisional, not checked by a teacher. Tested on the JVM (`CurriculumMoreTest`, 46 tests with the older content tests). Gradle build and phone not run
 - [x] 11. Faster Chat open: agent keeps one warmed process (`num_idle_processes=1`) and warms Kokoro in `prewarm`. Not tested yet: compare the time from opening Chat to "Live. Connected"
 - [x] Practice area (sandbox) after the tutorial lessons: every gesture is answered out loud with what it means, nothing is acted on. Swipe right twice to finish, left-edge hold leaves. `GestureExplainer.kt` + test. Tested on the phone: works
 - [x] Spoken hints when the user is stuck: 25 s of silence, or 3 gestures in a row that played no haptic cue. `GestureSurface(hints, hint)`, `HintEngine.kt` + test, `HapticManager.playCount`. Off in Chat (live mic must not hear the app) and the tutorial. Tested on the phone: works
@@ -109,16 +117,27 @@ Presentation to Fondacioni Se Bashku about 2026-12-05. Do these two before anyth
 - [-] Make `LiveKitManager` lazy: skipped, the phone is the only target and the gain is a little startup time. Revisit only if the x86 emulator is needed (one line in `ResonantApp`: `by lazy`)
 - [x] Firewall: `scripts/allow-lan.sh` opens 8787 and 11434 to every private range (10.x, 172.16-31.x, 192.168.x), called from `setup-linux.sh`; `dev.sh` warns when the PC address changed or `local.properties` holds another one. Script logic tested here against a stand-in `ufw`; not run on a real firewall
 - [x] Spoken Live connection errors: `LiveErrors` (pure, tested) tells timeout, refused, unknown host, wrong token key, bad token address, token server crash, no internet and a refused token apart; `LiveKitState.Error` carries what is said and the short status text. Pure part tested on the JVM; not yet checked on the phone by breaking each thing on purpose
+- [ ] Cloud returns no words: Chat ends quietly, because `finish_reason` is not read (see the Meta hackathon section). Should say something instead
+- [ ] Scroll-to-focus ignores Reduce motion (see Known issues). Small fix, needs the current `ScrollState` code
 
-## Subjects and grades (2026-11-29)
-First wave of lessons grouped by subject and grade 7 to 9, in English. The Albanian version waits for an Albanian phone voice (not checked) and a teacher.
+## Subjects and grades (2026-11-29 to 2026-11-30)
+Lessons grouped by subject and grade 7 to 9, in English, for the demo. The Albanian version waits for an Albanian phone voice (not checked) and a teacher. Everything below is original summaries of common topics, NOT textbook text. Topics and grades are PROVISIONAL: a teacher must check them against the current Albanian program before anyone says "aligned". Call them "sample lessons".
 - [x] `content/Curriculum.kt`: area -> subject -> grade, `listTitle` ("Grade 7 Biology: ..."), `Lesson` and `QuizSet` got `subject` and `grade`. The Lessons list shows the subject and grade in each title, no screen change. The 18 earlier lessons get a subject but no grade (`earlierLessons`)
-- [x] `content/CurriculumContent.kt`: 9 lessons and 9 quizzes (English 8, Math 7, Biology 7, Physics 8, Chemistry 9, History 9, Geography 7, Civics 8, Music 7). Now 27 lessons and 27 quizzes. Original summaries of common topics, NOT textbook text. Topics and grades are PROVISIONAL: a teacher must check them against the current Albanian program before anyone says "aligned"
+- [x] `content/CurriculumContent.kt`: 9 lessons and 9 quizzes, one per subject (English 8, Math 7, Biology 7, Physics 8, Chemistry 9, History 9, Geography 7, Civics 8, Music 7). Its tests need exactly one lesson per subject and grade
+- [x] Four more waves, each in its own file with its own test, so several lessons per subject and grade are allowed. 12 lessons + 12 quizzes each unless noted:
+  - `CurriculumMore.kt`: Biology (Bones and Muscles 7, Breathing and the Lungs 8, Bacteria Viruses and Staying Healthy 8, Inheritance and Genes 9), Physics (Speed and Motion 7, Heat and Temperature 8, Magnets 8, Electric Circuits 9), Chemistry (States of Matter 7, Mixtures and Solutions 8, Atoms and Elements 8, Chemical Reactions 9)
+  - `CurriculumLanguagesMath.kt` (8): English (Main Idea 7, Punctuation 7, Writing a Paragraph 8, Formal and Informal English 9), Math (Negative Numbers 7, Ratio and Proportion 8, Angles and Triangles 8, Solving Simple Equations 9). Maths is written in words
+  - `CurriculumHistoryGeography.kt` (8): History (The Illyrians 7, Ancient Greece 7, Skanderbeg 8, Industrial Revolution 9), Geography (Maps and Coordinates 7, Land and Waters of Albania 7, Natural Resources and Energy 8, Population and Migration 9)
+  - `CurriculumCivicsMusic.kt` (8): Civics (Rules and Laws 7, How Albania Is Governed 8, Democracy and Elections 9, Human Rights and the UN 9), Music (Notes and the Staff 7, Instruments of the Orchestra 7, Folk Music of Albania 8, Musical Periods and Great Composers 9)
+- Now 63 lessons and 63 quizzes: 45 grouped by subject and grade (five per subject), 18 earlier ones with no grade. Each wave file is wired in by one line in `LessonData.allLessons` and `QuizData.allQuizSets`
 - [x] `OfflineAnswers`: a question made only of one lesson's title words goes to that lesson (it lost to a keyword in another lesson before); the "no lesson on that" reply names six topics at most
-- Tested here: the content, `OfflineAnswersTest`, `MoreContentTest` and the new `CurriculumTest` compiled with kotlinc and run against a small JUnit stand-in on the JVM (36 tests pass). `assembleDebug` passed on the user's PC (2026-11-30). NOT tested: `LessonLibraryTest`, the Lessons screen on a phone (long titles may wrap)
-- [ ] Teacher review of the nine lessons, then 4 more per subject (5 each)
-- [ ] A real two-level browse (subject, then grade) on the Lessons screen. Needs a UI change and a phone check
-- [ ] Albanian lessons: per-lesson language, phone voice check (`isLanguageAvailable(Locale("sq","AL"))`), then move content to asset files
+- Tested here (2026-11-30): the content, `OfflineAnswersTest`, `MoreContentTest`, `CurriculumTest` and the four wave tests, compiled with kotlinc 1.9.24 against a small JUnit stand-in on the JVM: 76 tests pass. `assembleDebug` passed on the user's PC the same day, but before waves 2 to 5. NOT tested: Gradle build and `testDebugUnitTest` for the waves, `LessonLibraryTest`, the Lessons screen on a phone (63 entries, long titles may wrap, the list is not sorted across files)
+- Known limit: the offline matcher compares words only. "what does a conductor do" reaches the Physics heat lesson (conductors and insulators) instead of the orchestra lesson
+- [ ] Teacher review of all 45 grouped lessons. First the History lessons (dates and names), the Civics lesson on how Albania is governed (number of deputies, terms of office, the 1998 Constitution), and the Music lessons (composer dates, folk music, UNESCO). Then Geography facts (Mount Korab, the Vjosa national park, hydropower share)
+- [ ] A real two-level browse (subject, then grade) on the Lessons screen, and sorting the whole list by `Curriculum.sortKey`. Needs a UI change and a phone check, and the current `LessonScreen.kt` / Lessons list files
+- [ ] Albanian lessons: per-lesson language, phone voice check (`isLanguageAvailable(Locale("sq","AL"))`), then move content to asset files (the loader is the one code change; it needs a build and a phone test)
+- [ ] Spoken forms for equations and chemical formulas (nothing in the code does math-to-speech; not checked specifically). Needed before promising high school maths or chemistry
+- [ ] Matura preparation is a possible later phase for high school. Albania's education agency publishes orientation programs for the state matura. Not started
 
 ## Alive (2026-10-22 to 26)
 Compiles and the unit tests pass on the PC. None of it has been seen on a phone yet.
@@ -132,12 +151,12 @@ Compiles and the unit tests pass on the PC. None of it has been seen on a phone 
 - [x] Per-theme starting font and text spacing (`ThemeTypeDefaults`): Low vision and Cataracts and Handsfree start with Atkinson, the calm themes with Lexend, the native one with Metropolis. A font or spacing the person picks wins in every theme. Known edge: cancelling a hold-to-preview of the font in Settings leaves the font pinned as a pick
 - [x] Quiz results (2026-10-26): the score bar and the count-up are gone (the user did not want the bar fill). The score shows at once, the card and the hint rise in (`enterStagger`), a perfect score adds a second, brighter haptic (`HapticPattern.CORRECT`, 650 ms after the first). Nothing is spoken later. Unused `ProgressBarBackground` / `ProgressBarFill` removed from `QuizBrowserScreen.kt`. Not seen on a phone
 - [x] Lesson finished moment (`LessonScreen.kt`): reaching the last sentence still marks the lesson finished at once (streaks, milestones); once that sentence has been read out to the end (not while paused, once per visit) there is a `CORRECT` haptic, the spoken line "Lesson finished. Long press the right edge to go back.", and a "Lesson finished" card rises in at the bottom and scrolls into view (instant with Reduce motion). Not seen on a phone. Watch for: firing too early or twice, or never in manual mode
-- [x] More built-in content (`content/MoreContent.kt`, `MoreContentTest.kt`): 12 new lessons (water cycle, fractions, sorting, solar system, sound, the heart, percentages, ancient Egypt, parts of speech, continents and oceans, Newton's laws, digestion; five sections each, keywords for offline answers) and 14 quiz sets (one for each, plus binary search and plate tectonics). `LessonData.allLessons` and `QuizData.allQuizSets` append them. Now 18 lessons and 18 quizzes. The "no lesson on that" offline reply reads every lesson title, so it is long now: shorten it
+- [x] More built-in content (`content/MoreContent.kt`, `MoreContentTest.kt`): 12 new lessons (water cycle, fractions, sorting, solar system, sound, the heart, percentages, ancient Egypt, parts of speech, continents and oceans, Newton's laws, digestion; five sections each, keywords for offline answers) and 14 quiz sets (one for each, plus binary search and plate tectonics). `LessonData.allLessons` and `QuizData.allQuizSets` append them. Now 18 lessons and 18 quizzes. The offline "no lesson on that" reply used to read every lesson title; it now names six topics at most (done 2026-11-29)
 - [ ] Per-theme focus styles beyond the clear themes' ring (shape, thickness). Wait until the current ones have been seen on a phone
 - [ ] Phone check of all of the above: ping size and speed, drift visible, springs not too soft, the thick ring against the yellow outline of Low vision, Photophobia still, fonts per theme, milestones on first open, Chat ping and crossfade
 
 ## On-phone AI (2026-10-27)
-Chat can answer with no PC: PC agent -> Ollama -> language model on the phone -> lesson text. Target: Galaxy A17 4G (Helio G99, 4 GB). **Written and compiled on a PC only: never run on a phone, and the Android build has not been run.**
+Chat can answer with no PC: PC agent -> Ollama -> language model on the phone -> lesson text. Target: Galaxy A17 4G (Helio G99, 4 GB). **Written and compiled on a PC only: never run on a phone.** (The Android build as a whole passed on 2026-11-30, including the llama module's native step, which takes about 12 minutes.)
 - [x] `llama/` Gradle module (own CMake project, because whisper.cpp and llama.cpp both define `ggml`). llama.cpp is cloned, not committed: `cd llama/src/main/cpp && git clone --depth 1 --branch b11904 https://github.com/ggml-org/llama.cpp.git`. arm64 only
 - [x] `engine.cpp` (no JNI) keeps what the model already read, so question two only reads what is new. Built and run on a PC against a tiny random-weight model: load, reuse, stop, cancel (also while reading the prompt), too-long prompt
 - [x] `phoneai/`: `PhoneAiSupport.kt` + `PhoneAiSupportTest` (18 tests, ran on the JVM), `PhoneAiModelManager.kt` (resumable download of Qwen2.5-1.5B-Instruct Q4_K_M, about 1 GB, from Qwen's Hugging Face repo), `PhoneAi.kt`
@@ -148,7 +167,7 @@ Chat can answer with no PC: PC agent -> Ollama -> language model on the phone ->
 - Known: the first question with a long lesson reads about 750 tokens, which on this processor may take 20 s or more. Hold-to-talk has no phone fallback yet (tap works)
 
 ## Meta hackathon (2026-10-28)
-Meta Global AI Developer Hackathon, Indie track, submissions due 2026-11-04 21:00 ET (about 03:00 on 5 Nov in Albania). Judging: Impact 30, Use of Meta AI tooling 25, Demo 25, Technical depth 20. Numbers come from third-party summaries: read the Official Rules.
+Meta Global AI Developer Hackathon, Indie track, submissions were due 2026-11-04 21:00 ET (about 03:00 on 5 Nov in Albania). Judging: Impact 30, Use of Meta AI tooling 25, Demo 25, Technical depth 20. Numbers come from third-party summaries: read the Official Rules.
 - [x] Cloud client (`network/OpenAiProtocol.kt` pure + tested, `OpenAiClient.kt`): OpenAI-style chat to the Meta Model API (`https://api.meta.ai/v1`, `muse-spark-1.3`). Key and URL in `local.properties` (`cloud.apiKey`, `cloud.baseUrl`, `cloud.model`), compiled into your own build only. Chat order: cloud -> PC/Ollama -> phone model -> lesson text. Cloud sees up to 120,000 characters of the material (`MaterialContext.CLOUD_MAX_CHARS`). Pictures and PDF figures are described by the cloud model first. A wrong key or missing billing switches cloud off until the app restarts (`CloudAiConfig.disabledReason`)
 - [x] Meta billing (2026-10-28): Billing shows $150.00 "Free credits in use" and no payment method, so nothing can be charged. A real `/chat/completions` call works. While on free credits Meta may use the content for product improvement: no real student data in the cloud path
 - [x] Checked against the real API with `curl` (2026-10-28): streaming sends `data:` lines with `choices[0].delta.content`, then an empty `delta` with `finish_reason` and `usage`, then `[DONE]`, which is what `parseSseLine` reads. The thinking is not streamed. **Thinking tokens count against `max_completion_tokens`**: with `reasoning_effort: low`, a two-sentence answer used 387 thinking tokens of 454, so the 500 cap was too tight (now 2,000 in `OpenAiClient`). A picture as an `image_url` data URL (`data:image/jpeg;base64,...`) works: a drawn 400x200 test image came back described correctly (red circle, "HELLO 42"), 445 tokens in all, 293 of them thinking. Not yet run: a real photo or PDF figure through the app, and what Chat does when the cloud returns no words (the stream ends quietly: `finish_reason` is not read)
@@ -169,7 +188,7 @@ Compile and the unit tests pass on the PC. Not checked on a phone.
 - Accessible defaults: strong contrast, readable text, comfortable touch targets, nothing communicated by color alone.
 - Reduced stimulation: restrained motion plus a setting to reduce it. Themes for light sensitivity.
 - Personality without noise: satisfying feedback, no constant bouncing, flashing or decoration.
-- The user wants it **one step at a time**: one small step, then wait. Full files, not diffs. Exact `mv` and `git add / commit / push` lines (files land in `~/Downloads`; the user is on Omarchy, repo `~/Resonant-AI`). After a batch the user runs `./gradlew :app:compileDebugKotlin` and `./gradlew :app:testDebugUnitTest`.
+- The user wants it **one step at a time**: one small step, then wait. Full files, not diffs. Exact `git add / commit / push` lines. After a batch the user runs `./gradlew :app:compileDebugKotlin` and `./gradlew :app:testDebugUnitTest` (on Windows: `.\gradlew.bat`).
 - Steps 1-9b above compile and pass the unit tests on the user's machine. They have not been checked on a phone unless the user says so.
 
 ## Known issues and gotchas
@@ -177,6 +196,8 @@ Compile and the unit tests pass on the PC. Not checked on a phone.
 - The press cue is not on Home or Settings rows (they carry hold and focus logic) or on the chat circles. Left out on purpose.
 - Quiz result, focus and press fades blend two colors for a moment, so contrast dips briefly. Watch for it on the phone.
 - The default (orange) theme is exempt from the edge-contrast tests: white cards on orange measure 1.86:1 but are the Figma brand look.
+- **The Lessons list is not sorted across content files.** `LessonData.allLessons` appends the waves one after another, so "Grade 7 Biology" can appear after "Grade 9 History". Each wave file is sorted inside itself. Fix with a sort by `Curriculum.sortKey` (or the two-level browse).
+- **The offline matcher compares words only** (`OfflineAnswers`). Words shared by two lessons (conductor, democracy-like terms) can send a question to the wrong lesson. The wave tests pin down one question per lesson, so a new lesson that steals one of them fails a test.
 - **Debug signing key differs per machine.** Installing over a build made on another machine fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`. Fix: copy `debug.keystore` between machines (Windows `C:\Users\<you>\.android\`, Linux `~/.android/`), or `adb uninstall com.resonant.app` (wipes the app's saved data).
 - **Gesture layer rule.** A screen with items you can tap AND a vertical swipe needs `ignoreChildTaps = true`, otherwise the row's own click and the centre tap both fire and the focused item wins. A screen whose list scrolls needs `twoFingerSwipe = true` or one finger can never scroll. Pinch versus two-finger swipe: judged by how far the gap between the fingers changes compared with how far the pair travels together, never by the gap alone (fingers are never perfectly parallel).
 - **PC clock must be right.** A wrong clock makes LiveKit reject the token ("Connection error", Logcat `Could not fetch region settings: 401`). Test: get a token from `http://localhost:8787/token` and call `https://<project>.livekit.cloud/settings/regions` with it; 200 is good. Fix: Windows time settings, set time and time zone automatically, Sync now.
@@ -189,20 +210,20 @@ Compile and the unit tests pass on the PC. Not checked on a phone.
 - Voice ids in `ResonantPrefs.LIVE_VOICES` may not all exist in `voices-v1.0.bin`; the agent logs `unknown voice` and keeps the old one.
 
 ## Setup facts (the user's PC, 2026-10-07)
-- Windows 11, PowerShell, Python 3.13. Two repo copies: `C:\Users\aleks\Resonant-AI` (agent, `.venv`, `.env`) and `C:\Users\aleks\AndroidStudioProjects\Resonant-AI` (what Android Studio builds). Ask which is the main one.
-- `app/src/main/cpp/whisper.cpp` (tag v1.7.6) is cloned locally and not in git; a fresh clone needs the command in `app/src/main/cpp/CMakeLists.txt`.
+- Windows 11, PowerShell, Python 3.13. Two repo copies: `C:\Users\aleks\Resonant-AI` (agent, `.venv`, `.env`) and `C:\Users\aleks\AndroidStudioProjects\Resonant-AI` (what Android Studio builds). Ask which is the main one. In practice git work on 2026-11-30 happened in `C:\Users\aleks\Resonant-AI`.
+- `app/src/main/cpp/whisper.cpp` (tag v1.7.6) is cloned locally and not in git; a fresh clone needs the command in `app/src/main/cpp/CMakeLists.txt`. `git status` always lists it as "modified content": leave it.
 - `local.properties` has `ollama.baseUrl` and `ollama.model`. The server addresses are saved on the phone (Settings > Debug Mode > swipe right > Server setup).
 - Ollama must listen on the network: `$env:OLLAMA_HOST="0.0.0.0"` (or `setx OLLAMA_HOST "0.0.0.0"` once). Phone and PC on the same Wi-Fi.
 - Linux (Arch/Omarchy, `~/Resonant-AI`): `./scripts/setup-linux.sh` once, then `./dev.sh`. JDK 17 is pinned in `~/.gradle/gradle.properties`, Python 3.13 comes from uv, `dev.sh` starts Ollama on `0.0.0.0`, the setup script opens ports 8787 and 11434 in `ufw`. Details in `docs/linux.md`.
-- Run (Windows): `.\dev.ps1` from the repo root, then Android Studio: Sync, Run on the phone. If Windows blocks the script: `Unblock-File .\dev.ps1`.
+- Run (Windows): `.\dev.ps1` from the repo root, then Android Studio: Sync, Run on the phone. If Windows blocks the script: `Unblock-File .\dev.ps1`. A full `.\gradlew.bat assembleDebug` takes about 12 minutes the first time (the llama native step).
 
 ## How the user wants work delivered (follow it)
 - Short, direct answers. They push back on long or repeated replies and on over-design. Plainest implementation unless asked otherwise.
-- Hand over COMPLETE changed files with their repo path to paste over, not diffs, not a zip.
-- One commit per file or step, with the `git add` / `git commit -m` / `git push` lines. Prefixes `feat:` `fix:` `docs:`. Dependencies first.
+- Hand over COMPLETE changed files with their repo path. New files can come as a `.tar.gz` with the repo paths inside (`tar -xzf "$HOME\Downloads\<name>.tar.gz"` from the repo root works on Windows); changes to existing files as one-line edits or a full file, never a diff.
+- One commit per file or step, with the `git add <file>` / `git commit -m` / `git push` lines, files named one by one. Prefixes `feat:` `fix:` `docs:` `test:`. Dependencies first. Everything goes to `main`.
 - Code comment-light, plain English names, no reformatting of existing files.
 - Browsers drop the leading dot of downloaded files (`.env.example` arrives as `env.example`): remind them to rename it.
 - Say plainly what was not tested. Never claim a device run happened.
 - Since 2026-10-22 the user also builds on Windows (repo `C:\Users\aleks\Resonant-AI`, `gradlew.bat`, cmd or PowerShell: cmd does not understand `$var` or `&`). Give `git` lines in that syntax, and use `git --no-pager diff` (the pager traps people).
-- Before the user replaces a big or shared file, say which one and ask for `git diff` if they may have changed it: an old copy once dropped `ProfileMotion` and broke the tests.
+- Before the user replaces a big or shared file, say which one and ask for `git diff` if they may have changed it: an old copy once dropped `ProfileMotion` and broke the tests, and on 2026-11-30 an old `ContentModels.kt` erased the uncommitted `quizId` field.
 - Do not bring up key rotation again; the user knows.
