@@ -438,8 +438,8 @@ Contrast of every text pairing is at least 7:1 in every theme, checked by `Theme
 
 ## Known prototype limitations
 
-- 27 built-in lessons and 27 quiz sets are included (`content/*.kt` is where you'd add more); anything else is your own material.
-- The built-in lessons are English sample content, not textbook text. Nine of them are grouped by subject and grade 7 to 9 (`content/Curriculum.kt`, `content/CurriculumContent.kt`); the topics and grades are provisional and have not been checked against the Albanian program or by a teacher. There are no Albanian lessons yet.
+- 39 built-in lessons and 39 quiz sets are included (`content/*.kt` is where you'd add more); anything else is your own material.
+- The built-in lessons are English sample content, not textbook text. Twenty-one of them are grouped by subject and grade 7 to 9 (`content/Curriculum.kt`, `content/CurriculumContent.kt`, `content/CurriculumMore.kt`); the topics and grades are provisional and have not been checked against the Albanian program or by a teacher. There are no Albanian lessons yet.
 - Chat keeps the last 20 exchanges (`ChatHistoryStore`), saved on the phone, and resends them each turn.
 - Only the first 6,000 characters of your chosen material are given to the AI model (`MaterialContext`), cut at a whole sentence.
 - A PDF is read for graphs on at most 6 pages, chosen by a large embedded picture or a "Figure N" style caption (or, for a scan, a caption or almost no words), so an uncaptioned vector chart in a text PDF can be missed. The whole page is described, not just the figure. A scanned PDF is read for its first 30 pages only.
