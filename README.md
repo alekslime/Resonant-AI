@@ -252,7 +252,7 @@ A different Wi-Fi means a different address, and rebuilding at a venue is not an
 A dead server shouldn't end a demo. When Chat opens it checks the server (after the greeting, never over it):
 
 - **Reachable, with the model** — the model is loaded into memory in the background, so the first question isn't the slow one (a cold load is often 10–30 s of silence).
-- **Unreachable, or missing the model** — it says so once, and from then on answers from the built-in lesson instead: it picks the lesson section that best matches the question and reads it, saying "this is from the lesson". It is a keyword match, not understanding, and it admits when nothing fits ("I don't have a lesson on that. Try asking about Binary Search") rather than reading out something unrelated.
+- **Unreachable, or missing the model** — it says so once, and from then on answers from the built-in lesson instead: it picks the lesson section that best matches the question and reads it, saying "this is from the lesson". It is a keyword match, not understanding, and it admits when nothing fits (it says there is no lesson on that and names a few topics to try) rather than reading out something unrelated.
 
 If the server dies mid-demo the same thing happens on the next question, and a server that has come back is noticed on the next question too (a 2-second look, not the full connect timeout). A server that drops part-way through an answer still gets the spoken "connection dropped" error, since something was already said. Add keywords to a lesson section (`LessonSection.keywords`) if people ask for it in words the text doesn't use.
 
