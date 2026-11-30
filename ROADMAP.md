@@ -49,6 +49,7 @@ Presentation to Fondacioni Se Bashku about 2026-12-05. Do these two before anyth
 - [x] Keys and accounts (2026-11-29): no LiveKit project is hardcoded in the app (`TokenNotSetException` when no token address is set). Cloud AI key, address and model are editable in Server setup (`CloudAiConfig.applyOverrides`). `agent/config.py` saves, switches and checks profiles. Not tested: the Android parts were never built or run (no SDK on the machine that wrote them); `config.py check` was only run against local mocks, never against the real LiveKit, Meta, Gemini or Groq services
 
 ## Checklist
+- [ ] "Test me" / "me testo" makes a swipe quiz from the open lesson (or the last few exchanges): `agent/voice_commands.py` hears it, says so, and sends `{"do":"quiz","to":"generate"}`; the phone makes it (`network/QuizAi.kt` tries cloud, PC server, then phone AI; `content/QuizGenerator.kt` reads the JSON; `content/GeneratedQuizStore.kt` keeps up to 20, newest first). It is first in the Quiz list and Chat shows a Start quiz button (right-edge tap does the same). Typed "test me" with no agent uses the same path. Parser, store and agent phrases tested on the JVM / Python. The Kotlin compiles (assembleDebug passed 2026-11-30) but the feature has not been run on a phone: check the live-mic-open case (a buzz instead of speech when the quiz is ready), and that the agent's spoken quiz still answers "quiz me" and "start a quiz". `agent_v2.py` was changed too
 - [x] LiveKit connection layer, PC agent (VAD -> STT -> Ollama -> Kokoro), mic handling
 - [x] Agent state -> dots, status line, cues; missing-agent detection (12 s); exchanges in Chat history
 - [x] Swipe-to-review in Live, tap to interrupt, speaker routing, voice and speed in Settings
@@ -113,7 +114,7 @@ First wave of lessons grouped by subject and grade 7 to 9, in English. The Alban
 - [x] `content/Curriculum.kt`: area -> subject -> grade, `listTitle` ("Grade 7 Biology: ..."), `Lesson` and `QuizSet` got `subject` and `grade`. The Lessons list shows the subject and grade in each title, no screen change. The 18 earlier lessons get a subject but no grade (`earlierLessons`)
 - [x] `content/CurriculumContent.kt`: 9 lessons and 9 quizzes (English 8, Math 7, Biology 7, Physics 8, Chemistry 9, History 9, Geography 7, Civics 8, Music 7). Now 27 lessons and 27 quizzes. Original summaries of common topics, NOT textbook text. Topics and grades are PROVISIONAL: a teacher must check them against the current Albanian program before anyone says "aligned"
 - [x] `OfflineAnswers`: a question made only of one lesson's title words goes to that lesson (it lost to a keyword in another lesson before); the "no lesson on that" reply names six topics at most
-- Tested here: the content, `OfflineAnswersTest`, `MoreContentTest` and the new `CurriculumTest` compiled with kotlinc and run against a small JUnit stand-in on the JVM (36 tests pass). NOT tested: the Gradle/Android build, `LessonLibraryTest`, the Lessons screen on a phone (long titles may wrap)
+- Tested here: the content, `OfflineAnswersTest`, `MoreContentTest` and the new `CurriculumTest` compiled with kotlinc and run against a small JUnit stand-in on the JVM (36 tests pass). `assembleDebug` passed on the user's PC (2026-11-30). NOT tested: `LessonLibraryTest`, the Lessons screen on a phone (long titles may wrap)
 - [ ] Teacher review of the nine lessons, then 4 more per subject (5 each)
 - [ ] A real two-level browse (subject, then grade) on the Lessons screen. Needs a UI change and a phone check
 - [ ] Albanian lessons: per-lesson language, phone voice check (`isLanguageAvailable(Locale("sq","AL"))`), then move content to asset files
@@ -203,4 +204,4 @@ Compile and the unit tests pass on the PC. Not checked on a phone.
 - Say plainly what was not tested. Never claim a device run happened.
 - Since 2026-10-22 the user also builds on Windows (repo `C:\Users\aleks\Resonant-AI`, `gradlew.bat`, cmd or PowerShell: cmd does not understand `$var` or `&`). Give `git` lines in that syntax, and use `git --no-pager diff` (the pager traps people).
 - Before the user replaces a big or shared file, say which one and ask for `git diff` if they may have changed it: an old copy once dropped `ProfileMotion` and broke the tests.
-- Do not bring up key rotation again; the user knows.=
+- Do not bring up key rotation again; the user knows.
