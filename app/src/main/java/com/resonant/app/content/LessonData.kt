@@ -358,5 +358,5 @@ object LessonData {
         plantAdaptationsLesson,
         binarySearchLesson,
         plateTectonicsLesson
-    ) + MoreContent.all + CurriculumContent.all
+    ) + MoreContent.all + CurriculumContent.all + CurriculumMore.all
 }
