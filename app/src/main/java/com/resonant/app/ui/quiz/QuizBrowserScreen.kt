@@ -81,8 +81,6 @@ import com.resonant.app.ui.theme.MetropolisBlack
 import kotlinx.coroutines.launch
 
 private val CardBackground = Color(0xFF1A1A1A)
-private val ProgressBarBackground = Color(0xFF3A3A3A)
-private val ProgressBarFill = Color(0xFFFFAE00)
 private val TopBarBackground = Color(0xFF0A0A0A)
 
 private val TopBarTitleStyle get() = TextStyle(
