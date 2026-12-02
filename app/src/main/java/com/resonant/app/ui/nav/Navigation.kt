@@ -41,6 +41,7 @@ import com.resonant.app.ui.home.ROUTE_EXIT
 import com.resonant.app.ui.onboarding.OnboardingScreen
 import com.resonant.app.ui.onboarding.SetupScreen
 import com.resonant.app.ui.profile.ProfileScreen
+import com.resonant.app.ui.lessons.LessonGroupsScreen
 import com.resonant.app.ui.lessons.LessonModeScreen
 import com.resonant.app.ui.lessons.LessonScreen
 import com.resonant.app.ui.lessons.LessonsScreen
@@ -184,7 +185,18 @@ fun ResonantNavHost(startDestination: String = Routes.HOME) {
             })
         }
         composable(Routes.LESSONS) {
+            LessonGroupsScreen(
+                onOpenGroup = { group -> navController.navigate(Routes.lessonGroup(group)) },
+                onBack = goBack,
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) }
+            )
+        }
+        composable(
+            Routes.LESSON_GROUP,
+            arguments = listOf(navArgument("group") { type = NavType.StringType })
+        ) { backStackEntry ->
             LessonsScreen(
+                group = backStackEntry.arguments?.getString("group") ?: "",
                 onOpenLesson = { id -> navController.navigate(Routes.lessonMode(id)) },
                 onBack = goBack,
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) }
