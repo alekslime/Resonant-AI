@@ -56,6 +56,7 @@ import com.resonant.app.ui.theme.ActiveMotion
 object Routes {
     const val HOME = "home"
     const val LESSONS = "lessons"
+    const val LESSON_GROUP = "lessons/{group}"
     const val LESSON_MODE = "lesson_mode/{lessonId}"
     const val LESSON = "lesson/{lessonId}?auto={auto}"
     const val QUIZ_BROWSER = "quiz_browser"
@@ -79,6 +80,7 @@ object Routes {
     const val SETUP = "setup"
     const val PROFILE = "profile"
 
+    fun lessonGroup(group: String) = "lessons/$group"
     fun lessonMode(id: String) = "lesson_mode/$id"
     fun lesson(id: String, auto: Boolean) = "lesson/$id?auto=$auto"
     fun quizResults(correct: Int, total: Int) = "quiz_results/$correct/$total"
