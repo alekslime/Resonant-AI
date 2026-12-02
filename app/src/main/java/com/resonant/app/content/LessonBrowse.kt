@@ -1,0 +1,65 @@
+package com.resonant.app.content
+
+/**
+ * How the Lessons screens group the library: one group per grade (7 to 9), then the earlier lessons
+ * that have no grade ("More lessons"), then the person's own material. Inside a group, lessons are
+ * ordered by subject ([Curriculum.sortKey]), so every subject's lessons sit together.
+ * Pure Kotlin, no Android: tested on the JVM.
+ */
+object LessonBrowse {
+
+    const val MORE = "more"
+    const val OWN = "own"
+
+    data class Own(val id: String, val title: String)
+
+    data class Group(val key: String, val label: String, val lessons: Int, val subjects: Int) {
+
+        val summary: String
+            get() = when {
+                key == OWN -> count(lessons, "item")
+                subjects > 0 -> "${count(lessons, "lesson")} in ${count(subjects, "subject")}"
+                else -> count(lessons, "lesson")
+            }
+
+        val spoken: String get() = "$label. $summary."
+    }
+
+    data class Entry(val id: String, val title: String, val subject: String, val own: Boolean) {
+
+        val spoken: String get() = if (subject.isBlank()) title else "$subject: $title"
+    }
+
+    fun groups(builtIn: List<Lesson>, own: List<Own>): List<Group> {
+        val result = mutableListOf<Group>()
+        for (grade in Curriculum.grades) {
+            val lessons = builtIn.filter { it.grade == grade }
+            if (lessons.isNotEmpty()) result += Group(grade.toString(), "Grade $grade", lessons.size, subjectCount(lessons))
+        }
+        val more = builtIn.filter { it.grade !in Curriculum.grades }
+        if (more.isNotEmpty()) result += Group(MORE, "More lessons", more.size, subjectCount(more))
+        if (own.isNotEmpty()) result += Group(OWN, "My material", own.size, 0)
+        return result
+    }
+
+    fun entries(key: String, builtIn: List<Lesson>, own: List<Own>): List<Entry> = when (key) {
+        OWN -> own.map { Entry(it.id, it.title, "", own = true) }
+        MORE -> ordered(builtIn.filter { it.grade !in Curriculum.grades })
+        else -> ordered(builtIn.filter { it.grade.toString() == key && it.grade in Curriculum.grades })
+    }
+
+    fun label(key: String): String = when (key) {
+        OWN -> "My material"
+        MORE -> "More lessons"
+        else -> if (key.toIntOrNull() in Curriculum.grades) "Grade $key" else "Lessons"
+    }
+
+    private fun ordered(lessons: List<Lesson>): List<Entry> =
+        lessons.sortedBy { Curriculum.sortKey(Curriculum.subjectOf(it), it.grade) }
+            .map { Entry(it.id, it.title, Curriculum.subjectOf(it), own = false) }
+
+    private fun subjectCount(lessons: List<Lesson>) =
+        lessons.map { Curriculum.subjectOf(it) }.filter { it.isNotBlank() }.toSet().size
+
+    private fun count(n: Int, noun: String) = if (n == 1) "1 $noun" else "$n ${noun}s"
+}
