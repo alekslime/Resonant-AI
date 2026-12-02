@@ -209,7 +209,7 @@ fun LessonsScreen(group: String, onOpenLesson: (String) -> Unit, onBack: () -> U
                 is ResonantGesture.LongPress -> when (gesture.zone) {
                     InteractionZone.RIGHT_EDGE -> {
                         haptics.play(HapticPattern.BACK)
-                        audio.announce("Back to Home.")
+                        audio.announce("Back to lessons.")
                         onBack()
                     }
                     InteractionZone.CENTER -> holdToDelete()
@@ -217,7 +217,7 @@ fun LessonsScreen(group: String, onOpenLesson: (String) -> Unit, onBack: () -> U
                 }
                 ResonantGesture.ThreeFingerTap -> audio.repeatCurrent()
                 ResonantGesture.ThreeFingerHold -> audio.announce(
-                    "Lessons list. Currently focused: ${lessons[index].title}."
+                    "${LessonBrowse.label(group)}. Currently focused: ${lessons.getOrNull(index)?.spoken ?: "nothing"}."
                 )
                 ResonantGesture.HoldSpeedUp -> { if (audio.increaseSpeed()) haptics.play(HapticPattern.SPEED_UP) else haptics.play(HapticPattern.ERROR) }
                 ResonantGesture.HoldSpeedDown -> { if (audio.decreaseSpeed()) haptics.play(HapticPattern.SPEED_DOWN) else haptics.play(HapticPattern.ERROR) }
@@ -226,7 +226,12 @@ fun LessonsScreen(group: String, onOpenLesson: (String) -> Unit, onBack: () -> U
         }) {
             Column(Modifier.fillMaxSize()) {
 
-                LessonsTopBar(onBack = onBack, onSettings = onOpenSettings)
+                LessonsTopBar(
+                    onBack = onBack,
+                    title = LessonBrowse.label(group),
+                    backAnnouncement = "Back to lessons.",
+                    onSettings = onOpenSettings
+                )
 
                 // Lesson cards
                 Column(
