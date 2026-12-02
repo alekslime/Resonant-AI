@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -95,6 +96,16 @@ private val CardTitleStyle get() = TextStyle(
     fontWeight = FontWeight.SemiBold,
     fontSize = CardTitleMaxSp.sp,
     lineHeight = 72.sp
+)
+private val CardSubtitleStyle get() = TextStyle(
+    fontFamily = MetropolisBlack,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 20.sp
+)
+private val HeadingStyle get() = TextStyle(
+    fontFamily = MetropolisBlack,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 28.sp
 )
 private val CardButtonStyle get() = TextStyle(
     fontFamily = MetropolisBlack,
@@ -236,9 +247,31 @@ fun LessonsScreen(onOpenLesson: (String) -> Unit, onBack: () -> Unit, onOpenSett
     }
 }
 
+private fun ownMaterial(store: MaterialStore) = store.list().map { LessonBrowse.Own(it.id, it.title) }
+
+@Composable
+private fun SubjectHeading(text: String) {
+    Text(
+        text = text,
+        style = HeadingStyle,
+        color = BrandInk,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .semantics { heading() }
+    )
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LessonCard(title: String, focused: Boolean, index: Int, onClick: () -> Unit) {
+internal fun LessonCard(
+    title: String,
+    focused: Boolean,
+    index: Int,
+    onClick: () -> Unit,
+    subtitle: String? = null,
+    buttonText: String = "Continue lesson"
+) {
     val pressSource = remember { MutableInteractionSource() }
     // The focused card is the inverted one, as on Settings, and the list scrolls to keep it in view.
     val inView = remember { BringIntoViewRequester() }
@@ -255,9 +288,16 @@ private fun LessonCard(title: String, focused: Boolean, index: Int, onClick: () 
             .cardBorder(cardShape())
             .clickable(interactionSource = pressSource, indication = LocalIndication.current, onClick = onClick)
             .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp)
-            .semantics { contentDescription = title + if (focused) ", focused" else "" }
+            .semantics {
+                contentDescription = (if (subtitle != null) "$title, $subtitle" else title) + if (focused) ", focused" else ""
+            }
     ) {
         FittedTitle(title, color = focusColor(if (focused) ResonantOnInk else BrandInk))
+
+        if (subtitle != null) {
+            Spacer(Modifier.height(8.dp))
+            Text(text = subtitle, style = CardSubtitleStyle, color = focusColor(if (focused) ResonantOnInk else BrandInk))
+        }
 
         Spacer(Modifier.height(24.dp))
 
@@ -274,7 +314,7 @@ private fun LessonCard(title: String, focused: Boolean, index: Int, onClick: () 
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             val onButton = focusColor(if (focused) BrandInk else ResonantOnButton)
-            Text(text = "Continue lesson", style = CardButtonStyle, color = onButton)
+            Text(text = buttonText, style = CardButtonStyle, color = onButton)
             ArrowIcon(pointRight = true, tint = onButton, modifier = Modifier.size(22.dp))
         }
     }
