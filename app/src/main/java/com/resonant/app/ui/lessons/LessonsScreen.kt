@@ -140,15 +140,20 @@ fun LessonsScreen(group: String, onOpenLesson: (String) -> Unit, onBack: () -> U
         } else {
             confirmDelete = null
             if (store.delete(item.id)) {
-                val remaining = LessonLibrary.items(store)
+                val remaining = LessonBrowse.entries(group, builtIn, ownMaterial(store))
                 lessons = remaining
                 haptics.play(HapticPattern.CONFIRM)
-                audio.setQueue(
-                    remaining.mapIndexed { i, l -> SemanticUnit("lesson_list_$i", l.title) },
-                    startIndex = index.coerceAtMost(remaining.size - 1),
-                    autoAdvance = false
-                )
-                audio.announce("Deleted ${item.title}.")
+                if (remaining.isEmpty()) {
+                    audio.announce("Deleted ${item.title}. No material left. Back to lessons.")
+                    onBack()
+                } else {
+                    audio.setQueue(
+                        remaining.mapIndexed { i, l -> SemanticUnit("lesson_list_$i", l.spoken) },
+                        startIndex = index.coerceAtMost(remaining.size - 1),
+                        autoAdvance = false
+                    )
+                    audio.announce("Deleted ${item.title}.")
+                }
             } else {
                 haptics.play(HapticPattern.ERROR)
                 audio.announce("I could not delete ${item.title}.")
