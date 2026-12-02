@@ -242,6 +242,9 @@ fun LessonsScreen(group: String, onOpenLesson: (String) -> Unit, onBack: () -> U
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
                     lessons.forEachIndexed { i, lesson ->
+                        if (lesson.subject.isNotBlank() && (i == 0 || lessons[i - 1].subject != lesson.subject)) {
+                            SubjectHeading(lesson.subject)
+                        }
                         LessonCard(
                             title = lesson.title,
                             focused = i == index,
