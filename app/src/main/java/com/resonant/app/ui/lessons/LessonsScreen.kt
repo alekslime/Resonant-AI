@@ -61,7 +61,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalContext
-import com.resonant.app.content.LessonLibrary
+import com.resonant.app.content.LessonBrowse
+import com.resonant.app.content.LessonData
 import com.resonant.app.content.MaterialStore
 import com.resonant.app.content.SemanticUnit
 import com.resonant.app.core.LocalAudioManager
@@ -114,14 +115,14 @@ private val CardButtonStyle get() = TextStyle(
 )
 
 @Composable
-fun LessonsScreen(onOpenLesson: (String) -> Unit, onBack: () -> Unit, onOpenSettings: (() -> Unit)? = null) {
+fun LessonsScreen(group: String, onOpenLesson: (String) -> Unit, onBack: () -> Unit, onOpenSettings: (() -> Unit)? = null) {
     val audio = LocalAudioManager.current
     val haptics = LocalHapticManager.current
     val debug = LocalDebugState.current
     val context = LocalContext.current
     val store = remember { MaterialStore.forContext(context) }
-    // Built-in lessons, then the person's own material. Only ids and titles are read here.
-    var lessons by remember { mutableStateOf(LessonLibrary.items(store)) }
+    val builtIn = LessonData.allLessons
+    var lessons by remember { mutableStateOf(LessonBrowse.entries(group, builtIn, ownMaterial(store))) }
     var index by remember { mutableIntStateOf(0) }
     // Id of the material the person has been asked to confirm deleting, if any.
     var confirmDelete by remember { mutableStateOf<String?>(null) }
