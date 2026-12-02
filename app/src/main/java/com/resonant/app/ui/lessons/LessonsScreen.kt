@@ -163,8 +163,12 @@ fun LessonsScreen(group: String, onOpenLesson: (String) -> Unit, onBack: () -> U
 
     LaunchedEffect(Unit) {
         debug.setScreen("Lessons")
+        if (lessons.isEmpty()) {
+            onBack()
+            return@LaunchedEffect
+        }
         audio.setQueue(
-            lessons.mapIndexed { i, l -> SemanticUnit("lesson_list_$i", l.title) },
+            lessons.mapIndexed { i, l -> SemanticUnit("lesson_list_$i", l.spoken) },
             startIndex = 0,
             autoAdvance = false
         )
@@ -193,10 +197,10 @@ fun LessonsScreen(group: String, onOpenLesson: (String) -> Unit, onBack: () -> U
                     }
                 }
                 is ResonantGesture.Tap -> when (gesture.zone) {
-                    InteractionZone.CENTER -> {
+                    InteractionZone.CENTER -> lessons.getOrNull(index)?.let { entry ->
                         haptics.play(HapticPattern.SELECT)
-                        audio.announce("Opening ${lessons[index].title}.")
-                        onOpenLesson(lessons[index].id)
+                        audio.announce("Opening ${entry.title}.")
+                        onOpenLesson(entry.id)
                     }
                     InteractionZone.LEFT_EDGE -> { audio.togglePause(); haptics.play(HapticPattern.CONFIRM) }
                     InteractionZone.RIGHT_EDGE -> {}
