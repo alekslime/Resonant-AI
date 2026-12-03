@@ -190,7 +190,7 @@ fun QuizScreen(
             .background(screenBackground)
     ) {
         GestureSurface(
-            hint = "Swipe down to hear the next answer, tap the middle to choose it, swipe right to submit, or hold three fingers to hear where you are.",
+            hint = tr(Str.QUIZ_HINT),
             onGesture = { gesture ->
             when (gesture) {
                 is ResonantGesture.Swipe -> if (gesture.zone == InteractionZone.CENTER) {
@@ -211,7 +211,7 @@ fun QuizScreen(
                         haptics.play(HapticPattern.SELECT)
                         val letter = question.options[optIndex].letter
                         debug.setSelectedOption(letter.toString())
-                        audio.announce("Option $letter selected. Swipe right to submit.")
+                        audio.announce(tr(Str.QUIZ_OPTION_SELECTED, letter))
                     }
                     InteractionZone.LEFT_EDGE -> { audio.togglePause(); haptics.play(HapticPattern.CONFIRM) }
                     InteractionZone.RIGHT_EDGE -> {}
@@ -219,17 +219,17 @@ fun QuizScreen(
                 is ResonantGesture.DoubleTap -> if (gesture.zone == InteractionZone.LEFT_EDGE) audio.repeatCurrent()
                 is ResonantGesture.LongPress -> if (gesture.zone == InteractionZone.RIGHT_EDGE) {
                     haptics.play(HapticPattern.BACK)
-                    audio.announce("Leaving the quiz. Back to Quizzes.")
+                    audio.announce(tr(Str.QUIZ_LEAVING))
                     onBack()
                 }
                 ResonantGesture.ThreeFingerTap -> audio.repeatCurrent()
                 ResonantGesture.ThreeFingerHold -> {
                     val status = when {
-                        submitted -> "Submitted. ${if (lastAnswerCorrect == true) "Correct." else "Incorrect."} Swipe up to continue."
-                        selectedOption != null -> "Option ${question.options[selectedOption!!].letter} selected. Swipe right to submit."
-                        else -> "No option selected. Swipe up or down to browse, tap to select, swipe right to submit."
+                        submitted -> tr(if (lastAnswerCorrect == true) Str.QUIZ_SUBMITTED_CORRECT else Str.QUIZ_SUBMITTED_INCORRECT)
+                        selectedOption != null -> tr(Str.QUIZ_OPTION_SELECTED, question.options[selectedOption!!].letter)
+                        else -> tr(Str.QUIZ_STATUS_NONE)
                     }
-                    audio.announce("Quiz, question ${questionIndex + 1} of ${quiz.questions.size}. $status")
+                    audio.announce(tr(Str.QUIZ_WHERE, questionIndex + 1, quiz.questions.size, status))
                 }
                 ResonantGesture.HoldSpeedUp -> { if (audio.increaseSpeed()) haptics.play(HapticPattern.SPEED_UP) else haptics.play(HapticPattern.ERROR) }
                 ResonantGesture.HoldSpeedDown -> { if (audio.decreaseSpeed()) haptics.play(HapticPattern.SPEED_DOWN) else haptics.play(HapticPattern.ERROR) }
