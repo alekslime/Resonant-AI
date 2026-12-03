@@ -1,7 +1,6 @@
 package com.resonant.app.content
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -84,5 +83,15 @@ class LessonBrowseTest {
         assertEquals("Grade 9", LessonBrowse.label("9"))
         assertEquals("More lessons", LessonBrowse.label("more"))
         assertEquals("My material", LessonBrowse.label("own"))
+    }
+
+    @Test
+    fun a_language_keeps_only_its_own_lessons() {
+        val sq = LessonBrowse.groups(builtIn, emptyList(), "sq")
+        assertEquals(listOf("7", "8"), sq.map { it.key })
+        assertEquals(builtIn.count { it.language == "sq" }, sq.sumOf { it.lessons })
+        assertTrue(LessonBrowse.entries("8", builtIn, emptyList(), "sq").all { e -> builtIn.first { it.id == e.id }.language == "sq" })
+        assertTrue(LessonBrowse.entries("8", builtIn, emptyList(), "en").none { e -> builtIn.first { it.id == e.id }.language == "sq" })
+        assertEquals(builtIn.count { it.language == "en" }, LessonBrowse.groups(builtIn, emptyList(), "en").sumOf { it.lessons })
     }
 }
