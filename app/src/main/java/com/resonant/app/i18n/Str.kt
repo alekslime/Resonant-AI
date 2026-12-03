@@ -125,7 +125,49 @@ enum class Str(val en: String, val sq: String) {
     OFFLINE_TRY_MANY(
         "Try asking about %s, or any other lesson in the list.",
         "Provo të pyesësh për %s, ose për çdo mësim tjetër në listë."
-    );
+    ),
+
+    QUIZZES("Quizzes", "Kuizet"),
+    QUIZ_HEADLINE("Test what you know.", "Provo çfarë di."),
+    QUIZ_NOT_STARTED("Not started", "Nuk ka filluar"),
+    QUIZ_READY("Ready to continue", "Gati për të vazhduar"),
+    QUIZ_COMPLETED("Completed", "Përfunduar"),
+    QUIZ_BTN_START("Start quiz", "Fillo kuizin"),
+    QUIZ_BTN_CONTINUE("Continue quiz", "Vazhdo kuizin"),
+    QUIZ_BTN_REVIEW("Review answers", "Rishiko përgjigjet"),
+    QUIZ_CARD(
+        "%s. %s. %s questions. %s. %s percent complete.",
+        "%s. %s. %s pyetje. %s. %s përqind e përfunduar."
+    ),
+    QUIZ_FOCUSED(" Focused.", " E zgjedhur."),
+    QUIZ_BROWSER_WHERE(
+        "Quizzes. %s of %s completed. Currently focused: %s. %s.",
+        "Kuizet. %s nga %s të përfunduara. Zgjedhja tani: %s. %s."
+    ),
+    QUIZ_OPTION("Option %s. %s.", "Opsioni %s. %s."),
+    QUIZ_BACK("Back to the quiz.", "Kthehesh te kuizi."),
+    QUIZ_NONE_SELECTED(
+        "No option selected. Swipe up or down to browse, then tap to select.",
+        "Nuk është zgjedhur asnjë opsion. Rrëshqit lart ose poshtë për të shfletuar, pastaj prek për të zgjedhur."
+    ),
+    QUIZ_CORRECT_SAY("Correct. %s", "Saktë. %s"),
+    QUIZ_INCORRECT_SAY("Incorrect. %s", "Gabim. %s"),
+    QUIZ_HINT(
+        "Swipe down to hear the next answer, tap the middle to choose it, swipe right to submit, or hold three fingers to hear where you are.",
+        "Rrëshqit poshtë për të dëgjuar përgjigjen tjetër, prek mesin për ta zgjedhur, rrëshqit djathtas për ta dërguar, ose mbaj tre gishta shtypur për të dëgjuar ku je."
+    ),
+    QUIZ_OPTION_SELECTED("Option %s selected. Swipe right to submit.", "U zgjodh opsioni %s. Rrëshqit djathtas për ta dërguar."),
+    QUIZ_LEAVING("Leaving the quiz. Back to Quizzes.", "Po del nga kuizi. Mbrapa te kuizet."),
+    QUIZ_SUBMITTED_CORRECT("Submitted. Correct. Swipe up to continue.", "U dërgua. Saktë. Rrëshqit lart për të vazhduar."),
+    QUIZ_SUBMITTED_INCORRECT("Submitted. Incorrect. Swipe up to continue.", "U dërgua. Gabim. Rrëshqit lart për të vazhduar."),
+    QUIZ_STATUS_NONE(
+        "No option selected. Swipe up or down to browse, tap to select, swipe right to submit.",
+        "Nuk është zgjedhur asnjë opsion. Rrëshqit lart ose poshtë për të shfletuar, prek për të zgjedhur, rrëshqit djathtas për ta dërguar."
+    ),
+    QUIZ_WHERE("Quiz, question %s of %s. %s", "Kuiz, pyetja %s nga %s. %s"),
+    QUIZ_WORD_CORRECT("Correct", "Saktë"),
+    QUIZ_WORD_INCORRECT("Incorrect", "Gabim"),
+    QUIZ_SWIPE_UP("Swipe up to see options", "Rrëshqit lart për të parë opsionet");
 
     fun text(language: UiLanguage): String = if (language == UiLanguage.SQ) sq else en
 
