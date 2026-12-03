@@ -134,6 +134,25 @@ class AudioManager(context: Context, initialEngine: String? = null) {
     private var autoAdvanceEnabled = false
     private var tts: TextToSpeech? = null
 
+    /** The language every utterance is spoken in. Applied again whenever the engine is rebuilt. */
+    private var speechLocale: Locale = Locale.US
+
+    /**
+     * Speak in [locale] from now on. False, with nothing changed, when the engine has no voice for it.
+     * Before the engine has started there is nothing to ask, so the language is only remembered.
+     */
+    fun setSpeechLocale(locale: Locale): Boolean {
+        val t = tts
+        if (t == null) {
+            speechLocale = locale
+            return true
+        }
+        if (t.isLanguageAvailable(locale) < TextToSpeech.LANG_AVAILABLE) return false
+        speechLocale = locale
+        t.language = locale
+        return true
+    }
+
     /** Package name of the chosen engine. Null means the system default. */
     private var enginePackage: String? = initialEngine?.takeIf { it.isNotBlank() }
     private var installedEngines: List<EngineOption> = emptyList()
@@ -250,7 +269,7 @@ class AudioManager(context: Context, initialEngine: String? = null) {
                 }
                 val t = tts ?: return@post
                 installedEngines = t.engines.map { EngineOption(it.name, it.label) }
-                t.language = Locale.US
+                t.language = speechLocale
                 t.setSpeechRate(speed)
                 // Listener registered here — inside the ready callback — so it's
                 // guaranteed to be set before any speak() call can complete.
