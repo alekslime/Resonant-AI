@@ -1,0 +1,8 @@
+[build]
+  publish = "teacher/static"
+  functions = "teacher/netlify/functions"
+
+[[redirects]]
+  from = "/student"
+  to = "/student.html"
+  status = 200
