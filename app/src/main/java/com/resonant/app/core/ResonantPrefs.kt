@@ -65,6 +65,11 @@ class ResonantPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_REDUCE_MOTION, false)
         set(value) = prefs.edit().putBoolean(KEY_REDUCE_MOTION, value).apply()
 
+    /** Id of the chosen interface language (see UiLanguage). Null means English. */
+    var uiLanguage: String?
+        get() = prefs.getString(KEY_UI_LANGUAGE, null)
+        set(value) = putOrRemove(KEY_UI_LANGUAGE, value)
+
     /** Whether navigation/feedback tones play alongside the haptics. On by default. */
     var soundCuesEnabled: Boolean
         get() = prefs.getBoolean(KEY_SOUND_CUES, true)
@@ -164,6 +169,7 @@ class ResonantPrefs(context: Context) {
         const val KEY_TEXT_SCALE = "text_scale"
         const val KEY_REDUCE_MOTION = "reduce_motion"
         const val KEY_SOUND_CUES = "sound_cues"
+        const val KEY_UI_LANGUAGE = "ui_language"
         const val KEY_OLLAMA_BASE_URL = "ollama_base_url"
         const val KEY_OLLAMA_MODEL = "ollama_model"
         const val KEY_USER_NAME = "user_name"
