@@ -191,9 +191,9 @@ fun QuizResultsScreen(
 
                 Text(
                     text = if (canRetry)
-                        "Tap the right edge to retry the $missedCount missed, or the center to go back."
+                        tr(Str.RES_HINT_RETRY, missedCount)
                     else
-                        "Tap anywhere to go back.",
+                        tr(Str.RES_HINT_BACK),
                     style = TextStyle(fontFamily = MetropolisBlack, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 24.sp),
                     color = BrandInk,
                     textAlign = TextAlign.Center,
