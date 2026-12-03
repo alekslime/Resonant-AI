@@ -53,6 +53,8 @@ import com.resonant.app.content.SemanticUnit
 import com.resonant.app.core.LocalAudioManager
 import com.resonant.app.core.LocalDebugState
 import com.resonant.app.core.LocalHapticManager
+import com.resonant.app.i18n.Str
+import com.resonant.app.i18n.tr
 import com.resonant.app.gestures.InteractionZone
 import com.resonant.app.gestures.ResonantGesture
 import com.resonant.app.gestures.SwipeDirection
@@ -98,7 +100,7 @@ fun QuizScreen(
     val visibleOptionIndex = if (queueIndex >= 1) queueIndex - 1 else null
 
     fun unitsFor(q: QuizQuestion): List<SemanticUnit> = listOf(q.prompt) + q.options.mapIndexed { oi, opt ->
-        SemanticUnit("${q.id}_opt_$oi", "Option ${opt.letter}. ${opt.text}.")
+        SemanticUnit("${q.id}_opt_$oi", tr(Str.QUIZ_OPTION, opt.letter, opt.text))
     }
 
     fun loadQuestion(i: Int) {
@@ -112,7 +114,7 @@ fun QuizScreen(
 
     /** Coming back from Settings: same question, same option, same score; nothing is reset. */
     fun restoreQuestion() {
-        audio.announce("Back to the quiz.")
+        audio.announce(tr(Str.QUIZ_BACK))
         audio.setQueue(
             unitsFor(quiz.questions[questionIndex]),
             startIndex = if (submitted) 0 else queueIndex,
@@ -132,7 +134,7 @@ fun QuizScreen(
 
     fun submit() {
         val chosen = selectedOption ?: run {
-            audio.announce("No option selected. Swipe up or down to browse, then tap to select.")
+            audio.announce(tr(Str.QUIZ_NONE_SELECTED))
             haptics.play(HapticPattern.ERROR)
             return
         }
