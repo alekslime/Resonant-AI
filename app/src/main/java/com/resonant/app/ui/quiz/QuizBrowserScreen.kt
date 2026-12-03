@@ -283,10 +283,9 @@ private fun QuizCard(
             .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 32.dp)
             // Progress/status/category aren't drawn (Figma), but stay in the spoken description.
             .semantics {
-                contentDescription = "${quiz.title}. ${quiz.category}. " +
-                    "${quiz.questions.size} questions. ${progress.statusLabel}. " +
-                    "${progress.percentComplete} percent complete." +
-                    if (focused) " Focused." else ""
+                contentDescription = tr(
+                    Str.QUIZ_CARD, quiz.title, quiz.category, quiz.questions.size, progress.status.label(), progress.percentComplete
+                ) + if (focused) tr(Str.QUIZ_FOCUSED) else ""
             }
     ) {
         FittedTitle(quiz.title, maxSp = 42f, lineRatio = 55f / 42f, color = focusColor(if (focused) ResonantOnInk else BrandInk))
@@ -306,7 +305,7 @@ private fun QuizCard(
         ) {
             val onButton = focusColor(if (focused) BrandInk else ResonantOnButton)
             Text(
-                text = progress.buttonLabel.split(" ")
+                text = progress.status.buttonText().split(" ")
                     .joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } },
                 style = TextStyle(fontFamily = MetropolisBlack, fontWeight = FontWeight.SemiBold, fontSize = 22.sp),
                 color = onButton
