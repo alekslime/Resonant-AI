@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.sp
 import com.resonant.app.R
 import com.resonant.app.core.LocalAudioManager
 import com.resonant.app.core.LocalHapticManager
+import com.resonant.app.i18n.Str
+import com.resonant.app.i18n.tr
 import com.resonant.app.haptics.HapticPattern
 import com.resonant.app.ui.home.SettingsIcon
 import com.resonant.app.ui.theme.BrandInk
@@ -50,8 +52,8 @@ import com.resonant.app.ui.theme.MetropolisBlack
 @Composable
 internal fun LessonsTopBar(
     onBack: () -> Unit,
-    title: String = "Lessons",
-    backAnnouncement: String = "Back to Home.",
+    title: String = tr(Str.LESSONS),
+    backAnnouncement: String = tr(Str.BACK_HOME),
     onSettings: (() -> Unit)? = null,
     showSettings: Boolean = true
 ) {
