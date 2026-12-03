@@ -63,6 +63,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalContext
 import com.resonant.app.content.LessonBrowse
 import com.resonant.app.content.LessonData
+import com.resonant.app.i18n.ActiveLanguage
+import com.resonant.app.i18n.Str
+import com.resonant.app.i18n.UiNames
+import com.resonant.app.i18n.tr
 import com.resonant.app.content.MaterialStore
 import com.resonant.app.content.SemanticUnit
 import com.resonant.app.core.LocalAudioManager
@@ -132,11 +136,11 @@ fun LessonsScreen(group: String, onOpenLesson: (String) -> Unit, onBack: () -> U
         val item = lessons.getOrNull(index) ?: return
         if (!item.own) {
             haptics.play(HapticPattern.ERROR)
-            audio.announce("${item.title} is built in and cannot be deleted.")
+            audio.announce(tr(Str.DELETE_BUILT_IN, item.title))
         } else if (confirmDelete != item.id) {
             confirmDelete = item.id
             haptics.play(HapticPattern.HOLD_ENGAGED)
-            audio.announce("Delete ${item.title}? Hold the middle again to confirm. Any other touch cancels.")
+            audio.announce(tr(Str.DELETE_ASK, item.title))
         } else {
             confirmDelete = null
             if (store.delete(item.id)) {
@@ -144,19 +148,19 @@ fun LessonsScreen(group: String, onOpenLesson: (String) -> Unit, onBack: () -> U
                 lessons = remaining
                 haptics.play(HapticPattern.CONFIRM)
                 if (remaining.isEmpty()) {
-                    audio.announce("Deleted ${item.title}. No material left. Back to lessons.")
+                    audio.announce(tr(Str.DELETED_LAST, item.title))
                     onBack()
                 } else {
                     audio.setQueue(
-                        remaining.mapIndexed { i, l -> SemanticUnit("lesson_list_$i", l.spoken) },
+                        remaining.mapIndexed { i, l -> SemanticUnit("lesson_list_$i", UiNames.entrySpoken(ActiveLanguage.current, l)) },
                         startIndex = index.coerceAtMost(remaining.size - 1),
                         autoAdvance = false
                     )
-                    audio.announce("Deleted ${item.title}.")
+                    audio.announce(tr(Str.DELETED, item.title))
                 }
             } else {
                 haptics.play(HapticPattern.ERROR)
-                audio.announce("I could not delete ${item.title}.")
+                audio.announce(tr(Str.DELETE_FAILED, item.title))
             }
         }
     }
@@ -168,7 +172,7 @@ fun LessonsScreen(group: String, onOpenLesson: (String) -> Unit, onBack: () -> U
             return@LaunchedEffect
         }
         audio.setQueue(
-            lessons.mapIndexed { i, l -> SemanticUnit("lesson_list_$i", l.spoken) },
+            lessons.mapIndexed { i, l -> SemanticUnit("lesson_list_$i", UiNames.entrySpoken(ActiveLanguage.current, l)) },
             startIndex = 0,
             autoAdvance = false
         )
@@ -199,7 +203,7 @@ fun LessonsScreen(group: String, onOpenLesson: (String) -> Unit, onBack: () -> U
                 is ResonantGesture.Tap -> when (gesture.zone) {
                     InteractionZone.CENTER -> lessons.getOrNull(index)?.let { entry ->
                         haptics.play(HapticPattern.SELECT)
-                        audio.announce("Opening ${entry.title}.")
+                        audio.announce(tr(Str.OPENING, entry.title))
                         onOpenLesson(entry.id)
                     }
                     InteractionZone.LEFT_EDGE -> { audio.togglePause(); haptics.play(HapticPattern.CONFIRM) }
@@ -209,7 +213,7 @@ fun LessonsScreen(group: String, onOpenLesson: (String) -> Unit, onBack: () -> U
                 is ResonantGesture.LongPress -> when (gesture.zone) {
                     InteractionZone.RIGHT_EDGE -> {
                         haptics.play(HapticPattern.BACK)
-                        audio.announce("Back to lessons.")
+                        audio.announce(tr(Str.BACK_LESSONS))
                         onBack()
                     }
                     InteractionZone.CENTER -> holdToDelete()
@@ -217,7 +221,11 @@ fun LessonsScreen(group: String, onOpenLesson: (String) -> Unit, onBack: () -> U
                 }
                 ResonantGesture.ThreeFingerTap -> audio.repeatCurrent()
                 ResonantGesture.ThreeFingerHold -> audio.announce(
-                    "${LessonBrowse.label(group)}. Currently focused: ${lessons.getOrNull(index)?.spoken ?: "nothing"}."
+                    tr(
+                        Str.GROUP_WHERE,
+                        UiNames.groupLabel(ActiveLanguage.current, group),
+                        lessons.getOrNull(index)?.let { UiNames.entrySpoken(ActiveLanguage.current, it) } ?: tr(Str.NOTHING)
+                    )
                 )
                 ResonantGesture.HoldSpeedUp -> { if (audio.increaseSpeed()) haptics.play(HapticPattern.SPEED_UP) else haptics.play(HapticPattern.ERROR) }
                 ResonantGesture.HoldSpeedDown -> { if (audio.decreaseSpeed()) haptics.play(HapticPattern.SPEED_DOWN) else haptics.play(HapticPattern.ERROR) }
@@ -228,8 +236,8 @@ fun LessonsScreen(group: String, onOpenLesson: (String) -> Unit, onBack: () -> U
 
                 LessonsTopBar(
                     onBack = onBack,
-                    title = LessonBrowse.label(group),
-                    backAnnouncement = "Back to lessons.",
+                    title = UiNames.groupLabel(ActiveLanguage.current, group),
+                    backAnnouncement = tr(Str.BACK_LESSONS),
                     onSettings = onOpenSettings
                 )
 
@@ -243,7 +251,7 @@ fun LessonsScreen(group: String, onOpenLesson: (String) -> Unit, onBack: () -> U
                 ) {
                     lessons.forEachIndexed { i, lesson ->
                         if (lesson.subject.isNotBlank() && (i == 0 || lessons[i - 1].subject != lesson.subject)) {
-                            SubjectHeading(lesson.subject)
+                            SubjectHeading(UiNames.subject(ActiveLanguage.current, lesson.subject))
                         }
                         LessonCard(
                             title = lesson.title,
@@ -252,7 +260,7 @@ fun LessonsScreen(group: String, onOpenLesson: (String) -> Unit, onBack: () -> U
                             onClick = {
                                 audio.jumpTo(i)
                                 haptics.play(HapticPattern.SELECT)
-                                audio.announce("Opening ${lesson.title}.")
+                                audio.announce(tr(Str.OPENING, lesson.title))
                                 onOpenLesson(lesson.id)
                             }
                         )
@@ -288,7 +296,7 @@ internal fun LessonCard(
     index: Int,
     onClick: () -> Unit,
     subtitle: String? = null,
-    buttonText: String = "Continue lesson"
+    buttonText: String = tr(Str.CONTINUE_LESSON)
 ) {
     val pressSource = remember { MutableInteractionSource() }
     // The focused card is the inverted one, as on Settings, and the list scrolls to keep it in view.
@@ -307,7 +315,7 @@ internal fun LessonCard(
             .clickable(interactionSource = pressSource, indication = LocalIndication.current, onClick = onClick)
             .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp)
             .semantics {
-                contentDescription = (if (subtitle != null) "$title, $subtitle" else title) + if (focused) ", focused" else ""
+                contentDescription = (if (subtitle != null) "$title, $subtitle" else title) + if (focused) tr(Str.FOCUSED_SUFFIX) else ""
             }
     ) {
         FittedTitle(title, color = focusColor(if (focused) ResonantOnInk else BrandInk))
