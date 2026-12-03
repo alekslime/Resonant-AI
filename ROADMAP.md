@@ -117,7 +117,7 @@ Presentation to Fondacioni Se Bashku about 2026-12-05 (the user says there is a 
 - [-] Make `LiveKitManager` lazy: skipped, the phone is the only target and the gain is a little startup time. Revisit only if the x86 emulator is needed (one line in `ResonantApp`: `by lazy`)
 - [x] Firewall: `scripts/allow-lan.sh` opens 8787 and 11434 to every private range (10.x, 172.16-31.x, 192.168.x), called from `setup-linux.sh`; `dev.sh` warns when the PC address changed or `local.properties` holds another one. Script logic tested here against a stand-in `ufw`; not run on a real firewall
 - [x] Spoken Live connection errors: `LiveErrors` (pure, tested) tells timeout, refused, unknown host, wrong token key, bad token address, token server crash, no internet and a refused token apart; `LiveKitState.Error` carries what is said and the short status text. Pure part tested on the JVM; not yet checked on the phone by breaking each thing on purpose
-- [ ] Cloud returns no words: Chat ends quietly, because `finish_reason` is not read (see the Meta hackathon section). Should say something instead
+- [x] Cloud returns no words: checked in `ChatScreen` (2026-12-03), it is not silent. An empty cloud reply falls through to the PC server, then the on-phone AI, then the lesson text (`OfflineAnswers`, which always says something, even "I don't have a lesson on that"), and an empty PC reply is spoken as an error. The one gap left: the lesson-text answer says "I can't reach the AI server" even when the cloud did answer, with nothing (it ran out of thinking tokens). `finish_reason` is still not read
 - [ ] Scroll-to-focus ignores Reduce motion (see Known issues). Small fix, needs the current `ScrollState` code
 
 ## Subjects and grades (2026-11-29 to 2026-11-30)
