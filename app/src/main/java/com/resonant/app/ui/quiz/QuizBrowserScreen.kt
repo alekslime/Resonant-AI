@@ -170,7 +170,7 @@ fun QuizBrowserScreen(
     fun open(i: Int) {
         val quiz = quizSets[i]
         haptics.play(HapticPattern.SELECT)
-        audio.announce("Opening ${quiz.title}.")
+        audio.announce(tr(Str.OPENING, quiz.title))
         scope.launch {
             QuizProgressStore.markInProgress(context, quiz.id, quiz.questions.size)
             progressMap = QuizProgressStore.loadAll(context)
@@ -202,17 +202,14 @@ fun QuizBrowserScreen(
                 is ResonantGesture.DoubleTap -> if (gesture.zone == InteractionZone.LEFT_EDGE) audio.repeatCurrent()
                 is ResonantGesture.LongPress -> if (gesture.zone == InteractionZone.RIGHT_EDGE) {
                     haptics.play(HapticPattern.BACK)
-                    audio.announce("Back to Home.")
+                    audio.announce(tr(Str.BACK_HOME))
                     onBack()
                 }
                 ResonantGesture.ThreeFingerTap -> audio.repeatCurrent()
                 ResonantGesture.ThreeFingerHold -> {
                     val q = quizSets[index]
                     val p = progressMap[q.id] ?: QuizProgress()
-                    audio.announce(
-                        "Quizzes. $completedCount of ${quizSets.size} completed. " +
-                        "Currently focused: ${q.title}. ${p.statusLabel}."
-                    )
+                    audio.announce(tr(Str.QUIZ_BROWSER_WHERE, completedCount, quizSets.size, q.title, p.status.label()))
                 }
                 ResonantGesture.HoldSpeedUp -> { if (audio.increaseSpeed()) haptics.play(HapticPattern.SPEED_UP) else haptics.play(HapticPattern.ERROR) }
                 ResonantGesture.HoldSpeedDown -> { if (audio.decreaseSpeed()) haptics.play(HapticPattern.SPEED_DOWN) else haptics.play(HapticPattern.ERROR) }
