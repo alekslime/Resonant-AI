@@ -31,7 +31,9 @@ data class Lesson(
     val sections: List<LessonSection>,
     /** The school subject (see [Curriculum]) and grade (7 to 9). Blank / 0 when not set, e.g. the person's own material. */
     val subject: String = "",
-    val grade: Int = 0
+    val grade: Int = 0,
+    /** The language the lesson is written in: "en" or "sq" (see UiLanguage). Speech follows the app language, so the list shows only matching lessons. */
+    val language: String = "en"
 )
 
 data class QuizOption(
