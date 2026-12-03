@@ -131,19 +131,19 @@ fun QuizResultsScreen(
                     InteractionZone.LEFT_EDGE -> { audio.togglePause(); haptics.play(HapticPattern.CONFIRM) }
                     InteractionZone.RIGHT_EDGE -> if (canRetry) {
                         haptics.play(HapticPattern.SELECT)
-                        audio.announce("Retrying $missedCount missed question${if (missedCount == 1) "" else "s"}.")
+                        audio.announce(retryingText())
                         onRetryMissed()
                     }
                 }
                 is ResonantGesture.DoubleTap -> if (gesture.zone == InteractionZone.LEFT_EDGE) audio.repeatCurrent()
                 is ResonantGesture.LongPress -> if (gesture.zone == InteractionZone.RIGHT_EDGE) {
                     haptics.play(HapticPattern.BACK)
-                    audio.announce("Back to Home.")
+                    audio.announce(tr(Str.BACK_HOME))
                     onDone()
                 }
                 ResonantGesture.ThreeFingerTap -> audio.repeatCurrent()
                 ResonantGesture.ThreeFingerHold -> audio.announce(
-                    "Quiz Results. You scored $correct out of $total. $instructions"
+                    tr(Str.RES_WHERE, correct, total, instructions)
                 )
                 ResonantGesture.HoldSpeedUp -> { if (audio.increaseSpeed()) haptics.play(HapticPattern.SPEED_UP) else haptics.play(HapticPattern.ERROR) }
                 ResonantGesture.HoldSpeedDown -> { if (audio.decreaseSpeed()) haptics.play(HapticPattern.SPEED_DOWN) else haptics.play(HapticPattern.ERROR) }
