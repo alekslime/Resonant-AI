@@ -43,11 +43,17 @@ object LessonBrowse {
         return result
     }
 
-    fun entries(key: String, builtIn: List<Lesson>, own: List<Own>): List<Entry> = when (key) {
-        OWN -> own.map { Entry(it.id, it.title, "", own = true) }
-        MORE -> ordered(builtIn.filter { it.grade !in Curriculum.grades })
-        else -> ordered(builtIn.filter { it.grade.toString() == key && it.grade in Curriculum.grades })
+    fun entries(key: String, allBuiltIn: List<Lesson>, own: List<Own>, language: String? = null): List<Entry> {
+        val builtIn = inLanguage(allBuiltIn, language)
+        return when (key) {
+            OWN -> own.map { Entry(it.id, it.title, "", own = true) }
+            MORE -> ordered(builtIn.filter { it.grade !in Curriculum.grades })
+            else -> ordered(builtIn.filter { it.grade.toString() == key && it.grade in Curriculum.grades })
+        }
     }
+
+    private fun inLanguage(lessons: List<Lesson>, language: String?) =
+        if (language == null) lessons else lessons.filter { it.language == language }
 
     fun label(key: String): String = when (key) {
         OWN -> "My material"
