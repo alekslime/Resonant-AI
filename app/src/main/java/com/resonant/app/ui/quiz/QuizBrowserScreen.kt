@@ -217,7 +217,7 @@ fun QuizBrowserScreen(
             }
         }) {
             Column(Modifier.fillMaxSize()) {
-                LessonsTopBar(onBack = onBack, title = "Quizzes", onSettings = onOpenSettings)
+                LessonsTopBar(onBack = onBack, title = tr(Str.QUIZZES), onSettings = onOpenSettings)
 
                 Column(
                     modifier = Modifier
@@ -228,7 +228,7 @@ fun QuizBrowserScreen(
                 ) {
                     // Figma: just the headline, then the cards (no subtitle).
                     Text(
-                        "Test what you know.",
+                        tr(Str.QUIZ_HEADLINE),
                         style = TextStyle(
                             fontFamily = MetropolisBlack,
                             fontWeight = FontWeight.Black,
