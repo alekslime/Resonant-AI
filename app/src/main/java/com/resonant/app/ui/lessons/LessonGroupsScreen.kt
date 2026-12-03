@@ -64,6 +64,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalContext
 import com.resonant.app.content.LessonBrowse
 import com.resonant.app.content.LessonData
+import com.resonant.app.i18n.ActiveLanguage
+import com.resonant.app.i18n.Str
+import com.resonant.app.i18n.UiNames
+import com.resonant.app.i18n.tr
 import com.resonant.app.content.MaterialStore
 import com.resonant.app.content.SemanticUnit
 import com.resonant.app.core.LocalAudioManager
@@ -96,7 +100,7 @@ fun LessonGroupsScreen(onOpenGroup: (String) -> Unit, onBack: () -> Unit, onOpen
     LaunchedEffect(Unit) {
         debug.setScreen("Lessons")
         audio.setQueue(
-            groups.mapIndexed { i, g -> SemanticUnit("lesson_group_$i", g.spoken) },
+            groups.mapIndexed { i, g -> SemanticUnit("lesson_group_$i", UiNames.groupSpoken(ActiveLanguage.current, g)) },
             startIndex = index,
             autoAdvance = false
         )
@@ -124,7 +128,7 @@ fun LessonGroupsScreen(onOpenGroup: (String) -> Unit, onBack: () -> Unit, onOpen
                 is ResonantGesture.Tap -> when (gesture.zone) {
                     InteractionZone.CENTER -> groups.getOrNull(index)?.let { group ->
                         haptics.play(HapticPattern.SELECT)
-                        audio.announce("Opening ${group.label}.")
+                        audio.announce(tr(Str.OPENING, UiNames.groupLabel(ActiveLanguage.current, group.key)))
                         onOpenGroup(group.key)
                     }
                     InteractionZone.LEFT_EDGE -> { audio.togglePause(); haptics.play(HapticPattern.CONFIRM) }
@@ -133,12 +137,15 @@ fun LessonGroupsScreen(onOpenGroup: (String) -> Unit, onBack: () -> Unit, onOpen
                 is ResonantGesture.DoubleTap -> if (gesture.zone == InteractionZone.LEFT_EDGE) audio.repeatCurrent()
                 is ResonantGesture.LongPress -> if (gesture.zone == InteractionZone.RIGHT_EDGE) {
                     haptics.play(HapticPattern.BACK)
-                    audio.announce("Back to Home.")
+                    audio.announce(tr(Str.BACK_HOME))
                     onBack()
                 }
                 ResonantGesture.ThreeFingerTap -> audio.repeatCurrent()
                 ResonantGesture.ThreeFingerHold -> audio.announce(
-                    "Lessons. Choose a grade. Currently focused: ${groups.getOrNull(index)?.spoken ?: "nothing"}"
+                    tr(
+                        Str.PICKER_WHERE,
+                        groups.getOrNull(index)?.let { UiNames.groupSpoken(ActiveLanguage.current, it) } ?: tr(Str.NOTHING)
+                    )
                 )
                 ResonantGesture.HoldSpeedUp -> { if (audio.increaseSpeed()) haptics.play(HapticPattern.SPEED_UP) else haptics.play(HapticPattern.ERROR) }
                 ResonantGesture.HoldSpeedDown -> { if (audio.decreaseSpeed()) haptics.play(HapticPattern.SPEED_DOWN) else haptics.play(HapticPattern.ERROR) }
@@ -158,15 +165,15 @@ fun LessonGroupsScreen(onOpenGroup: (String) -> Unit, onBack: () -> Unit, onOpen
                 ) {
                     groups.forEachIndexed { i, group ->
                         LessonCard(
-                            title = group.label,
+                            title = UiNames.groupLabel(ActiveLanguage.current, group.key),
                             focused = i == index,
                             index = i,
-                            subtitle = group.summary,
-                            buttonText = if (group.key == LessonBrowse.OWN) "Show material" else "Show lessons",
+                            subtitle = UiNames.groupSummary(ActiveLanguage.current, group),
+                            buttonText = tr(if (group.key == LessonBrowse.OWN) Str.SHOW_MATERIAL else Str.SHOW_LESSONS),
                             onClick = {
                                 audio.jumpTo(i)
                                 haptics.play(HapticPattern.SELECT)
-                                audio.announce("Opening ${group.label}.")
+                                audio.announce(tr(Str.OPENING, UiNames.groupLabel(ActiveLanguage.current, group.key)))
                                 onOpenGroup(group.key)
                             }
                         )
