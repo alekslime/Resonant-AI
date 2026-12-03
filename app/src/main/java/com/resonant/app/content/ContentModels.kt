@@ -56,7 +56,9 @@ data class QuizSet(
     val questions: List<QuizQuestion>,
     /** Same meaning as on [Lesson]. [category] stays the spoken text, e.g. "Biology, grade 7". */
     val subject: String = "",
-    val grade: Int = 0
+    val grade: Int = 0,
+    /** Same meaning as on [Lesson]. */
+    val language: String = "en"
 )
 
 data class ChatExchange(
