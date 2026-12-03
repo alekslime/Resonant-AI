@@ -271,7 +271,7 @@ fun QuizScreen(
                         )
                         Spacer(Modifier.width(12.dp))
                         Text(
-                            text = if (lastAnswerCorrect == true) "Correct" else "Incorrect",
+                            text = tr(if (lastAnswerCorrect == true) Str.QUIZ_WORD_CORRECT else Str.QUIZ_WORD_INCORRECT),
                             fontFamily = MetropolisBlack,
                             fontWeight = FontWeight.Black,
                             fontSize = 36.sp,
@@ -315,7 +315,7 @@ fun QuizScreen(
                             )
                         } else {
                             Text(
-                                text = "Swipe up to see options",
+                                text = tr(Str.QUIZ_SWIPE_UP),
                                 fontFamily = MetropolisBlack,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 24.sp,
