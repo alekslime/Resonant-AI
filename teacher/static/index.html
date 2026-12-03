@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Resonant Teacher</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#141414;--mut:#6b675f;--line:#d9d4c8;--acc:#ffae00;--ok:#1b7a43;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--card:#1c1c1c;--ink:#f1efe9;--mut:#a29d92;--line:#363330;--ok:#5fd18a;--bad:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:2px solid #141414;background:var(--acc);color:#141414;flex-wrap:wrap}
+.logo{font-weight:800;font-size:20px}
+nav{display:flex;gap:6px;margin-left:12px}
+header button{background:transparent;border:2px solid transparent;color:inherit;font:inherit;font-weight:600;padding:6px 12px;border-radius:8px;cursor:pointer}
+header button.on{border-color:#141414;background:rgba(255,255,255,.35)}
+.lang{margin-left:auto;display:flex;gap:4px}
+main{max-width:980px;margin:0 auto;padding:24px 20px 80px}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:20px;margin:0 0 10px}
+.sub{color:var(--mut);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:14px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.grow{flex:1;min-width:160px}
+.btn{font:inherit;font-weight:700;padding:10px 18px;border-radius:8px;border:2px solid var(--ink);background:var(--acc);color:#141414;cursor:pointer}
+.btn.sec{background:transparent;color:var(--ink)}.btn:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+input,textarea,select{font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
+textarea{resize:vertical;min-height:84px}
+label{display:block;font-weight:600;margin:12px 0 5px}
+.cls{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.cls:hover{border-color:var(--ink)}
+.code{font-family:ui-monospace,Consolas,monospace;font-weight:700;background:var(--bg);border:1px dashed var(--ink);border-radius:6px;padding:3px 9px;font-size:1.1em;letter-spacing:2px}
+.tag{font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px;border:1.5px solid var(--ink)}.tag.ok{border-color:var(--ok);color:var(--ok)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.split{grid-template-columns:1fr}}
+.q{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.opt{display:flex;gap:8px;align-items:center;margin:6px 0}.opt input[type=radio]{width:22px;height:22px;accent-color:var(--ink);flex:none}
+.stu{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.warn{border-left:5px solid var(--bad);padding:8px 12px;background:var(--card);margin-bottom:12px}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0}.bar>i{display:block;height:100%;background:var(--ok)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:10px;font-weight:600;z-index:5;max-width:90vw}
+.spin{display:inline-block;width:16px;height:16px;border:3px solid currentColor;border-top-color:transparent;border-radius:50%;animation:s .8s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes s{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">Resonant</span>
+  <nav id="nav"></nav>
+  <div class="lang"><button id="l-sq">SQ</button><button id="l-en">EN</button></div>
+</header>
+<main id="app"></main>
+<div id="toast" class="toast" hidden role="status"></div>
+<script>
+var T={
+en:{classes:"Classes",newl:"New lesson",title:"Your classes",sub:"Students join with the code, or you add them by name or ID.",newClass:"New class",className:"Class name",code:"Join code",students:"Students",lessons:"Lessons",
+back:"All classes",addStu:"Add a student",name:"Full name",sid:"Student ID",add:"Add",byCode:"joined by code",byTeacher:"added by you",nonePub:"No lessons yet.",
+nlTitle:"Create a lesson",nlSub:"Upload a photo of the page, or paste the text. You review everything before students hear it.",cls:"Class",lessonLang:"Lesson language",photo:"Photo or .txt file",or:"Or paste text",gen:"Generate draft",generating:"Reading and writing the lesson…",
+rvTitle:"Review the draft",rvSub:"Edit anything. Students get nothing until you approve.",lesson:"Lesson text",quiz:"Quiz",correct:"Correct answer",simplify:"Make simpler",save:"Save draft",approve:"Approve and notify",
+approved:"Approved. Students will hear: New lesson from your teacher.",saved:"Draft saved",draft:"Draft",published:"Published",opened:"Opened",quizDone:"Finished quiz",of:"of",
+edit:"Edit",key:"Teacher key",login:"Sign in",wrongKey:"Wrong key",noDraft:"No draft open. Create a lesson first.",lessonTitle:"Lesson title",aiNote:"Note",pick:"Choose a class first"},
+sq:{classes:"Klasat",newl:"Mësim i ri",title:"Klasat e tua",sub:"Nxënësit bashkohen me kod, ose i shton ti me emër ose ID.",newClass:"Klasë e re",className:"Emri i klasës",code:"Kodi i bashkimit",students:"Nxënësit",lessons:"Mësimet",
+back:"Të gjitha klasat",addStu:"Shto një nxënës",name:"Emri i plotë",sid:"ID e nxënësit",add:"Shto",byCode:"u bashkua me kod",byTeacher:"shtuar nga ti",nonePub:"Ende pa mësime.",
+nlTitle:"Krijo një mësim",nlSub:"Ngarko një foto të faqes, ose ngjit tekstin. Ti rishikon gjithçka para se nxënësit ta dëgjojnë.",cls:"Klasa",lessonLang:"Gjuha e mësimit",photo:"Foto ose skedar .txt",or:"Ose ngjit tekstin",gen:"Gjenero draftin",generating:"Po lexoj dhe po shkruaj mësimin…",
+rvTitle:"Rishiko draftin",rvSub:"Ndrysho çdo gjë. Nxënësit nuk marrin asgjë pa miratimin tënd.",lesson:"Teksti i mësimit",quiz:"Kuizi",correct:"Përgjigjja e saktë",simplify:"Bëje më të thjeshtë",save:"Ruaj draftin",approve:"Mirato dhe njofto",
+approved:"U miratua. Nxënësit do të dëgjojnë: Mësim i ri nga mësuesi.",saved:"Drafti u ruajt",draft:"Draft",published:"Publikuar",opened:"E hapën",quizDone:"E mbaruan kuizin",of:"nga",
+edit:"Ndrysho",key:"Çelësi i mësuesit",login:"Hyr",wrongKey:"Çelës i gabuar",noDraft:"Asnjë draft i hapur. Krijo fillimisht një mësim.",lessonTitle:"Titulli i mësimit",aiNote:"Shënim",pick:"Zgjidh fillimisht një klasë"}
+};
+var L=localStorage.getItem("lang")||"en",KEY=sessionStorage.getItem("key")||"",view="classes",cid=null,draft=null,busy=false,poller=null,classesCache=[];
+function t(k){return T[L][k]||k}
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;")}
+function toast(m){var e=$("toast");e.textContent=m;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){e.hidden=true},3500)}
+function api(path,opt){
+ opt=opt||{};opt.headers=Object.assign({"X-Teacher-Key":KEY},opt.headers||{});
+ if(opt.json!==undefined){opt.body=JSON.stringify(opt.json);opt.headers["Content-Type"]="application/json";delete opt.json}
+ return fetch("/api"+path,opt).then(function(r){
+  if(r.status===401){KEY="";sessionStorage.removeItem("key");render();throw new Error(t("wrongKey"))}
+  return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw new Error(j.detail||("Error "+r.status));return j})})}
+function fail(e){toast(e.message||String(e))}
+function go(v,id){clearInterval(poller);view=v;if(id!==undefined)cid=id;render()}
+function fmt(ts){var d=new Date(ts*1000);return d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}
+
+function nav(){
+ $("nav").innerHTML=KEY?'<button data-v="classes" class="'+(view==="classes"||view==="class"?"on":"")+'">'+t("classes")+'</button><button data-v="new" class="'+(view==="new"||view==="review"?"on":"")+'">'+t("newl")+'</button>':"";
+ $("nav").querySelectorAll("button").forEach(function(b){b.onclick=function(){go(b.dataset.v)}});
+ $("l-sq").className=L==="sq"?"on":"";$("l-en").className=L==="en"?"on":"";document.documentElement.lang=L}
+
+function render(){
+ nav();var a=$("app");
+ if(!KEY){a.innerHTML='<h1>Resonant</h1><div class="card"><label for="k">'+t("key")+'</label><div class="row"><input class="grow" id="k" type="password" autocomplete="current-password"><button class="btn" id="lg">'+t("login")+'</button></div></div>';
+  var f=function(){KEY=$("k").value;sessionStorage.setItem("key",KEY);api("/classes").then(function(){go("classes")}).catch(function(e){KEY="";sessionStorage.removeItem("key");fail(e)})};
+  $("lg").onclick=f;$("k").onkeydown=function(e){if(e.key==="Enter")f()};return}
+ if(view==="classes")return vClasses();
+ if(view==="class")return vClass();
+ if(view==="new")return vNew();
+ if(view==="review")return vReview()}
+
+function vClasses(){
+ api("/classes").then(function(cs){classesCache=cs;
+  var h='<h1>'+t("title")+'</h1><p class="sub">'+t("sub")+'</p>';
+  cs.forEach(function(c){h+='<button class="card cls" data-id="'+c.id+'"><span><b>'+esc(c.name)+'</b><br><span style="color:var(--mut)">'+c.students+' '+t("students").toLowerCase()+' · '+c.lessons+' '+t("lessons").toLowerCase()+'</span></span><span class="code">'+c.code+'</span></button>'});
+  h+='<div class="card"><div class="row"><input class="grow" id="ncn" placeholder="'+t("className")+'" aria-label="'+t("className")+'"><button class="btn" id="mk">'+t("newClass")+'</button></div></div>';
+  $("app").innerHTML=h;
+  $("app").querySelectorAll(".cls").forEach(function(b){b.onclick=function(){go("class",b.dataset.id)}});
+  $("mk").onclick=function(){api("/classes",{method:"POST",json:{name:$("ncn").value}}).then(function(){vClasses()}).catch(fail)}}).catch(fail)}
+
+function lessonCard(l,total){
+ var h='<div class="stu" style="display:block"><div class="row"><b class="grow">'+esc(l.title)+'</b><span class="tag '+(l.status==="approved"?"ok":"")+'">'+(l.status==="approved"?t("published"):t("draft"))+'</span>';
+ if(l.status==="draft")h+='<button class="btn sec" data-edit="'+l.id+'">'+t("edit")+'</button>';
+ h+='</div>';
+ if(l.status==="approved"){
+  var pct=function(n){return total?Math.round(100*n/total):0};
+  h+='<div>'+t("opened")+': <b>'+l.opened.length+'</b> '+t("of")+' '+total+'<div class="bar"><i style="width:'+pct(l.opened.length)+'%"></i></div>'+(l.opened.length?'<span style="color:var(--mut)">'+l.opened.map(function(o){return esc(o.name)+" "+fmt(o.at)}).join(", ")+'</span>':'')+'</div>';
+  h+='<div>'+t("quizDone")+': <b>'+l.quiz.length+'</b> '+t("of")+' '+total+'<div class="bar"><i style="width:'+pct(l.quiz.length)+'%"></i></div>'+(l.quiz.length?'<span style="color:var(--mut)">'+l.quiz.map(function(q){return esc(q.name)+" "+q.score+"/"+q.of}).join(", ")+'</span>':'')+'</div>'}
+ return h+'</div>'}
+
+function vClass(){
+ api("/classes/"+cid).then(function(d){
+  var c=d["class"];
+  $("app").innerHTML='<p><button class="btn sec" id="bk">'+t("back")+'</button></p><h1>'+esc(c.name)+'</h1><p class="sub">'+t("code")+': <span class="code">'+c.code+'</span></p>'+
+   '<div class="card"><h2>'+t("lessons")+'</h2><div id="les"></div><p><button class="btn" id="nl">'+t("newl")+'</button></p></div>'+
+   '<div class="card"><h2>'+t("students")+' (<span id="sc"></span>)</h2><div id="stu"></div><h2 style="margin-top:18px">'+t("addStu")+'</h2><div class="row"><input class="grow" id="sn" placeholder="'+t("name")+'" aria-label="'+t("name")+'"><input class="grow" id="si" placeholder="'+t("sid")+'" aria-label="'+t("sid")+'"><button class="btn" id="as">'+t("add")+'</button></div></div>';
+  $("bk").onclick=function(){go("classes")};
+  $("nl").onclick=function(){go("new")};
+  $("as").onclick=function(){api("/classes/"+cid+"/students",{method:"POST",json:{name:$("sn").value,number:$("si").value}}).then(function(){$("sn").value="";$("si").value="";refresh()}).catch(fail)};
+  paint(d);
+  clearInterval(poller);poller=setInterval(refresh,3000)}).catch(fail)}
+function refresh(){if(view!=="class")return;api("/classes/"+cid).then(paint).catch(function(){})}
+function paint(d){
+ if(!$("les"))return;
+ $("les").innerHTML=d.lessons.length?d.lessons.map(function(l){return lessonCard(l,d.students.length)}).join(""):'<p style="color:var(--mut)">'+t("nonePub")+'</p>';
+ $("les").querySelectorAll("[data-edit]").forEach(function(b){b.onclick=function(){api("/lessons/"+b.dataset.edit).then(function(l){draft=l;go("review")}).catch(fail)}});
+ $("sc").textContent=d.students.length;
+ $("stu").innerHTML=d.students.map(function(s){return '<div class="stu"><span>'+esc(s.name||"—")+(s.number?' <span style="color:var(--mut)">#'+esc(s.number)+'</span>':'')+'</span><span style="color:var(--mut)">'+(s.how==="code"?t("byCode"):t("byTeacher"))+'</span></div>'}).join("")}
+
+function vNew(){
+ api("/classes").then(function(cs){
+  var h='<h1>'+t("nlTitle")+'</h1><p class="sub">'+t("nlSub")+'</p><div class="card"><label for="sel">'+t("cls")+'</label><select id="sel">';
+  cs.forEach(function(c){h+='<option value="'+c.id+'"'+(c.id===cid?" selected":"")+'>'+esc(c.name)+'</option>'});
+  h+='</select><label for="lg2">'+t("lessonLang")+'</label><select id="lg2"><option value="sq"'+(L==="sq"?" selected":"")+'>Shqip</option><option value="en"'+(L==="en"?" selected":"")+'>English</option></select>'+
+   '<label for="fl">'+t("photo")+'</label><input type="file" id="fl" accept="image/*,.txt,.md"><label for="pt">'+t("or")+'</label><textarea id="pt" rows="6"></textarea>'+
+   '<p><button class="btn" id="gen">'+t("gen")+'</button></p></div>';
+  $("app").innerHTML=h;
+  $("gen").onclick=function(){
+   if(busy)return;if(!$("sel").value)return toast(t("pick"));
+   var cls=$("sel").value,lang=$("lg2").value,txt=$("pt").value,f=$("fl").files[0];
+   cid=cls;busy=true;$("gen").disabled=true;$("gen").innerHTML='<span class="spin"></span>'+t("generating");
+   shrink(f).then(function(file){
+    var fd=new FormData();fd.append("class_id",cls);fd.append("lang",lang);fd.append("text",txt);
+    if(file)fd.append("file",file,file.name||"photo.jpg");
+    return api("/generate",{method:"POST",body:fd})})
+   .then(function(j){return waitJob(j.job_id)})
+   .then(function(job){busy=false;draft=job.lesson;go("review")})
+   .catch(function(e){busy=false;$("gen").disabled=false;$("gen").textContent=t("gen");fail(e)})}}).catch(fail)}
+function waitJob(id){
+ return new Promise(function(res,rej){var n=0;(function tick(){
+  api("/jobs/"+id).then(function(j){
+   if(j.status==="done")return res(j);
+   if(j.status==="error")return rej(new Error(j.error||"AI job failed"));
+   if(++n>120)return rej(new Error("Timed out"));
+   setTimeout(tick,1500)}).catch(rej)})()})}
+function shrink(f){
+ if(!f||!f.type||f.type.indexOf("image/")!==0||f.size<1200000||!window.createImageBitmap)return Promise.resolve(f||null);
+ return createImageBitmap(f).then(function(b){
+  var k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement("canvas");c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);
+  c.getContext("2d").drawImage(b,0,0,c.width,c.height);
+  return new Promise(function(r){c.toBlob(function(x){r(x||f)},"image/jpeg",0.85)})}).catch(function(){return f})}
+
+function vReview(){
+ if(!draft){$("app").innerHTML='<h1>'+t("rvTitle")+'</h1><p class="sub">'+t("noDraft")+'</p>';return}
+ var h='<h1>'+t("rvTitle")+'</h1><p class="sub">'+t("rvSub")+'</p>';
+ if(draft.note)h+='<div class="warn"><b>'+t("aiNote")+':</b> '+esc(draft.note)+'</div>';
+ h+='<label for="ti">'+t("lessonTitle")+'</label><input id="ti" value="'+esc(draft.title)+'"><div class="split" style="margin-top:14px"><section><h2>'+t("lesson")+'</h2>';
+ draft.sections.forEach(function(s,i){h+='<div class="card"><input data-sh="'+i+'" value="'+esc(s.heading)+'" aria-label="Section '+(i+1)+'" style="font-weight:700"><textarea data-sb="'+i+'" aria-label="Section '+(i+1)+'" style="margin-top:8px" rows="4">'+esc(s.body)+'</textarea></div>'});
+ h+='</section><section><h2>'+t("quiz")+'</h2><div class="card">';
+ draft.quiz.forEach(function(q,i){
+  h+='<div class="'+(i?"q":"")+'"><input data-qq="'+i+'" value="'+esc(q.question)+'" aria-label="Question '+(i+1)+'" style="font-weight:700"><div role="radiogroup" aria-label="'+t("correct")+'">';
+  q.options.forEach(function(o,j){h+='<div class="opt"><input type="radio" name="c'+i+'" data-qc="'+i+'" value="'+j+'"'+(q.correct===j?" checked":"")+' aria-label="'+t("correct")+' '+(j+1)+'"><input type="text" data-qo="'+i+'-'+j+'" value="'+esc(o)+'" aria-label="Option '+(j+1)+'"></div>'});
+  h+='</div></div>'});
+ h+='</div></section></div><div class="row" style="margin-top:8px"><button class="btn sec" id="simp">'+t("simplify")+'</button><button class="btn sec" id="sv">'+t("save")+'</button><span class="grow"></span><button class="btn" id="ap">'+t("approve")+'</button></div>';
+ $("app").innerHTML=h;
+ $("sv").onclick=function(){save().then(function(){toast(t("saved"))}).catch(fail)};
+ $("simp").onclick=function(){collect();$("simp").disabled=true;api("/lessons/"+draft.id+"/simplify",{method:"POST",json:body()}).then(function(j){return waitJob(j.job_id)}).then(function(job){Object.assign(draft,job.result);vReview()}).catch(function(e){$("simp").disabled=false;fail(e)})};
+ $("ap").onclick=function(){save().then(function(){return api("/lessons/"+draft.id+"/approve",{method:"POST"})}).then(function(){toast(t("approved"));cid=draft.class_id;draft=null;go("class")}).catch(fail)}}
+function collect(){
+ draft.title=$("ti").value;
+ document.querySelectorAll("[data-sh]").forEach(function(e){draft.sections[e.dataset.sh].heading=e.value});
+ document.querySelectorAll("[data-sb]").forEach(function(e){draft.sections[e.dataset.sb].body=e.value});
+ document.querySelectorAll("[data-qq]").forEach(function(e){draft.quiz[e.dataset.qq].question=e.value});
+ document.querySelectorAll("[data-qo]").forEach(function(e){var p=e.dataset.qo.split("-");draft.quiz[p[0]].options[p[1]]=e.value});
+ document.querySelectorAll("[data-qc]").forEach(function(e){if(e.checked)draft.quiz[e.dataset.qc].correct=+e.value})}
+function body(){return {title:draft.title,sections:draft.sections,quiz:draft.quiz}}
+function save(){collect();return api("/lessons/"+draft.id,{method:"PUT",json:body()})}
+
+$("l-sq").onclick=function(){L="sq";localStorage.setItem("lang",L);render()};
+$("l-en").onclick=function(){L="en";localStorage.setItem("lang",L);render()};
+render();
+</script>
+</body>
+</html>
