@@ -38,6 +38,8 @@ import com.resonant.app.content.SemanticUnit
 import com.resonant.app.core.LocalAudioManager
 import com.resonant.app.core.LocalDebugState
 import com.resonant.app.core.LocalHapticManager
+import com.resonant.app.i18n.Str
+import com.resonant.app.i18n.tr
 import com.resonant.app.gestures.InteractionZone
 import com.resonant.app.gestures.ResonantGesture
 import com.resonant.app.gestures.SwipeDirection
@@ -48,18 +50,18 @@ import com.resonant.app.ui.theme.BrandInk
 import com.resonant.app.ui.theme.BrandOrange
 import com.resonant.app.ui.theme.MetropolisBlack
 
-private data class HomeItem(val label: String, val route: String)
+private data class HomeItem(val label: Str, val route: String)
 
 /** Route sentinel — handled by the nav host, not an actual destination. */
 const val ROUTE_EXIT = "exit"
 
 private val homeItems = listOf(
-    HomeItem("Chat", "chat"),
-    HomeItem("Lessons", "lessons"),
-    HomeItem("Quiz", "quiz"),
-    HomeItem("Profile", "profile"),
-    HomeItem("Settings", "settings"),
-    HomeItem("Quit", ROUTE_EXIT)
+    HomeItem(Str.HOME_CHAT, "chat"),
+    HomeItem(Str.HOME_LESSONS, "lessons"),
+    HomeItem(Str.HOME_QUIZ, "quiz"),
+    HomeItem(Str.HOME_PROFILE, "profile"),
+    HomeItem(Str.HOME_SETTINGS, "settings"),
+    HomeItem(Str.HOME_QUIT, ROUTE_EXIT)
 )
 
 /**
@@ -119,7 +121,7 @@ private fun HomeContent(onNavigate: (String) -> Unit) {
     LaunchedEffect(Unit) {
         debug.setScreen("Home")
         audio.setQueue(
-            homeItems.mapIndexed { i, item -> SemanticUnit("home_$i", item.label) },
+            homeItems.mapIndexed { i, item -> SemanticUnit("home_$i", tr(item.label)) },
             startIndex = 0,
             autoAdvance = false
         )
@@ -132,9 +134,9 @@ private fun HomeContent(onNavigate: (String) -> Unit) {
         val item = homeItems[i]
         haptics.play(HapticPattern.SELECT)
         if (item.route == ROUTE_EXIT) {
-            audio.announce("Exiting Resonant.")
+            audio.announce(tr(Str.HOME_EXITING))
         } else {
-            audio.announce("Opening ${item.label}.")
+            audio.announce(tr(Str.OPENING, tr(item.label)))
         }
         onNavigate(item.route)
     }
@@ -168,11 +170,11 @@ private fun HomeContent(onNavigate: (String) -> Unit) {
                 }
                 is ResonantGesture.LongPress -> if (gesture.zone == InteractionZone.RIGHT_EDGE) {
                     haptics.play(HapticPattern.BACK)
-                    audio.announce("You are already on the Home screen.")
+                    audio.announce(tr(Str.HOME_ALREADY))
                 }
                 ResonantGesture.ThreeFingerTap -> audio.repeatCurrent()
                 ResonantGesture.ThreeFingerHold -> audio.announce(
-                    "You are on the Home screen. Currently focused: ${homeItems[index].label}."
+                    tr(Str.HOME_WHERE, tr(homeItems[index].label))
                 )
                 ResonantGesture.HoldSpeedUp -> {
                     if (audio.increaseSpeed()) haptics.play(HapticPattern.SPEED_UP)
@@ -201,7 +203,7 @@ private fun HomeContent(onNavigate: (String) -> Unit) {
                     val inView = remember { BringIntoViewRequester() }
                     LaunchedEffect(focused) { if (focused) inView.bringIntoView() }
                     Text(
-                        text = item.label,
+                        text = tr(item.label),
                         style = MenuTextStyle,
                         color = focusColor(if (focused) BrandInk else ResonantDim),
                         modifier = Modifier
@@ -214,7 +216,7 @@ private fun HomeContent(onNavigate: (String) -> Unit) {
                             }
                             .semantics {
                                 contentDescription =
-                                    item.label + if (focused) ", focused" else ""
+                                    tr(item.label) + if (focused) tr(Str.FOCUSED_SUFFIX) else ""
                             }
                     )
                 }
