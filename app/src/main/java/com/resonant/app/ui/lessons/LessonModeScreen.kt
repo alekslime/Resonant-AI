@@ -39,6 +39,8 @@ import com.resonant.app.content.SemanticUnit
 import com.resonant.app.core.LocalAudioManager
 import com.resonant.app.core.LocalDebugState
 import com.resonant.app.core.LocalHapticManager
+import com.resonant.app.i18n.Str
+import com.resonant.app.i18n.tr
 import com.resonant.app.gestures.InteractionZone
 import com.resonant.app.gestures.ResonantGesture
 import com.resonant.app.gestures.SwipeDirection
@@ -49,11 +51,11 @@ import com.resonant.app.ui.theme.BrandInk
 import com.resonant.app.ui.theme.BrandOrange
 import com.resonant.app.ui.theme.MetropolisBlack
 
-private data class ModeItem(val label: String, val auto: Boolean, val spoken: String)
+private data class ModeItem(val label: Str, val auto: Boolean, val spoken: Str)
 
 private val modes = listOf(
-    ModeItem("MANUAL", false, "Manual. You tap the center of the screen to hear each sentence."),
-    ModeItem("AUTO", true, "Auto. The lesson plays straight through on its own.")
+    ModeItem(Str.MODE_MANUAL_LABEL, false, Str.MODE_MANUAL_SPOKEN),
+    ModeItem(Str.MODE_AUTO_LABEL, true, Str.MODE_AUTO_SPOKEN)
 )
 
 /**
@@ -75,9 +77,9 @@ private fun LessonModeContent(onPick: (auto: Boolean) -> Unit, onBack: () -> Uni
 
     LaunchedEffect(Unit) {
         debug.setScreen("Lesson mode")
-        audio.announce("How do you want to go through this lesson? Swipe up or down to choose, then tap the center.")
+        audio.announce(tr(Str.MODE_ASK))
         audio.setQueue(
-            modes.mapIndexed { i, m -> SemanticUnit("lesson_mode_$i", m.spoken) },
+            modes.mapIndexed { i, m -> SemanticUnit("lesson_mode_$i", tr(m.spoken)) },
             startIndex = 0,
             autoAdvance = false,
             queueBehindAnnouncement = true
@@ -110,12 +112,12 @@ private fun LessonModeContent(onPick: (auto: Boolean) -> Unit, onBack: () -> Uni
                 is ResonantGesture.DoubleTap -> if (gesture.zone == InteractionZone.LEFT_EDGE) audio.repeatCurrent()
                 is ResonantGesture.LongPress -> if (gesture.zone == InteractionZone.RIGHT_EDGE) {
                     haptics.play(HapticPattern.BACK)
-                    audio.announce("Back to Lessons.")
+                    audio.announce(tr(Str.BACK_LESSONS))
                     onBack()
                 }
                 ResonantGesture.ThreeFingerTap -> audio.repeatCurrent()
                 ResonantGesture.ThreeFingerHold -> audio.announce(
-                    "Choose Manual or Auto. Currently focused: ${modes[index].label.lowercase()}."
+                    tr(Str.MODE_WHERE, tr(modes[index].label).lowercase())
                 )
                 ResonantGesture.HoldSpeedUp -> { if (audio.increaseSpeed()) haptics.play(HapticPattern.SPEED_UP) else haptics.play(HapticPattern.ERROR) }
                 ResonantGesture.HoldSpeedDown -> { if (audio.decreaseSpeed()) haptics.play(HapticPattern.SPEED_DOWN) else haptics.play(HapticPattern.ERROR) }
@@ -123,7 +125,7 @@ private fun LessonModeContent(onPick: (auto: Boolean) -> Unit, onBack: () -> Uni
             }
         }) {
             Column(Modifier.fillMaxSize()) {
-                LessonsTopBar(onBack = onBack, backAnnouncement = "Back to Lessons.", onSettings = onOpenSettings)
+                LessonsTopBar(onBack = onBack, backAnnouncement = tr(Str.BACK_LESSONS), onSettings = onOpenSettings)
 
                 Column(
                     Modifier
@@ -151,7 +153,7 @@ private fun LessonModeContent(onPick: (auto: Boolean) -> Unit, onBack: () -> Uni
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = m.label,
+                                text = tr(m.label),
                                 fontFamily = MetropolisBlack,
                                 fontWeight = FontWeight.Black,
                                 fontSize = 54.sp,
