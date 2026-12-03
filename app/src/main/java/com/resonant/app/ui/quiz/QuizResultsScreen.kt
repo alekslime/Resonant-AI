@@ -30,6 +30,8 @@ import com.resonant.app.content.SemanticUnit
 import com.resonant.app.core.LocalAudioManager
 import com.resonant.app.core.LocalDebugState
 import com.resonant.app.core.LocalHapticManager
+import com.resonant.app.i18n.Str
+import com.resonant.app.i18n.tr
 import com.resonant.app.gestures.InteractionZone
 import com.resonant.app.gestures.ResonantGesture
 import com.resonant.app.haptics.HapticPattern
@@ -59,16 +61,16 @@ fun QuizResultsScreen(
     // Kept out of the spoken instructions when there's nothing to retry, so a
     // perfect score doesn't get a dangling "tap right edge" that does nothing.
     val instructions = if (canRetry) {
-        "$missedCount missed. Tap the right edge to retry those, or tap center to return home."
+        tr(Str.RES_MISSED_INSTR, missedCount)
     } else {
-        "Tap to return home."
+        tr(Str.RES_RETURN)
     }
 
     LaunchedEffect(correct, total, missedCount) {
         debug.setScreen("Quiz Results")
         haptics.play(HapticPattern.CONFIRM)
         audio.setQueue(
-            listOf(SemanticUnit("results", "You scored $correct out of $total. $instructions")),
+            listOf(SemanticUnit("results", tr(Str.RES_SCORED, correct, total, instructions))),
             startIndex = 0,
             autoAdvance = false
         )
