@@ -26,3 +26,6 @@ llama/src/main/cpp/llama.cpp/
 llama/build/
 llama/.cxx/
 app/src/main/cpp/whisper.cpp
+
+node_modules/
+.netlify/
