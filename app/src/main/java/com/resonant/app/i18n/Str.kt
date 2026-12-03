@@ -167,7 +167,31 @@ enum class Str(val en: String, val sq: String) {
     QUIZ_WHERE("Quiz, question %s of %s. %s", "Kuiz, pyetja %s nga %s. %s"),
     QUIZ_WORD_CORRECT("Correct", "Saktë"),
     QUIZ_WORD_INCORRECT("Incorrect", "Gabim"),
-    QUIZ_SWIPE_UP("Swipe up to see options", "Rrëshqit lart për të parë opsionet");
+    QUIZ_SWIPE_UP("Swipe up to see options", "Rrëshqit lart për të parë opsionet"),
+
+    RES_MISSED_INSTR(
+        "%s missed. Tap the right edge to retry those, or tap center to return home.",
+        "%s të gabuara. Prek skajin e djathtë për t'i provuar përsëri, ose prek mesin për t'u kthyer në fillim."
+    ),
+    RES_RETURN("Tap to return home.", "Prek për t'u kthyer në fillim."),
+    RES_SCORED("You scored %s out of %s. %s", "Ke marrë %s nga %s. %s"),
+    RES_PERFECT("Perfect score!", "Rezultat i përsosur!"),
+    RES_GREAT("Great work.", "Punë e shkëlqyer."),
+    RES_GOOD("Good effort.", "Përpjekje e mirë."),
+    RES_KEEP("Keep practicing.", "Vazhdo të ushtrohesh."),
+    RES_RETRYING_ONE("Retrying 1 missed question.", "Po provohet përsëri 1 pyetje e gabuar."),
+    RES_RETRYING_MANY("Retrying %s missed questions.", "Po provohen përsëri %s pyetje të gabuara."),
+    RES_TITLE("Results", "Rezultatet"),
+    RES_SUBTITLE("%s of %s correct", "%s nga %s saktë"),
+    RES_BACK_QUIZZES("Back to quizzes.", "Mbrapa te kuizet."),
+    RES_RETRY_BTN("Retry %s missed", "Provo përsëri %s të gabuara"),
+    RES_BACK_BTN("Back to quizzes", "Mbrapa te kuizet"),
+    RES_WHERE("Quiz Results. You scored %s out of %s. %s", "Rezultatet e kuizit. Ke marrë %s nga %s. %s"),
+    RES_HINT_RETRY(
+        "Tap the right edge to retry the %s missed, or the center to go back.",
+        "Prek skajin e djathtë për të provuar përsëri %s e gabuara, ose mesin për t'u kthyer."
+    ),
+    RES_HINT_BACK("Tap anywhere to go back.", "Prek kudo për t'u kthyer.");
 
     fun text(language: UiLanguage): String = if (language == UiLanguage.SQ) sq else en
 
