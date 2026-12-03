@@ -280,7 +280,9 @@ object QuizData {
         cellsAndParts,
         energyInEcosystems,
         plantAdaptations
-    ) + MoreContent.allQuizzes + CurriculumContent.allQuizzes + CurriculumMore.allQuizzes + CurriculumLanguagesMath.allQuizzes + CurriculumHistoryGeography.allQuizzes + CurriculumCivicsMusic.allQuizzes + CurriculumExtra.allQuizzes
+    ) + MoreContent.allQuizzes + CurriculumContent.allQuizzes + CurriculumMore.allQuizzes + CurriculumLanguagesMath.allQuizzes + CurriculumHistoryGeography.allQuizzes + CurriculumCivicsMusic.allQuizzes + CurriculumExtra.allQuizzes + CurriculumSq.allQuizzes
+
+    fun forLanguage(language: String): List<QuizSet> = allQuizSets.filter { it.language == language }
 
     // Kept for backward compatibility with QuizScreen/QuizResultsScreen
     // which still reference this. Points to the first set.
