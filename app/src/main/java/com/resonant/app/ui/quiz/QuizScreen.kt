@@ -144,11 +144,11 @@ fun QuizScreen(
         if (correct) {
             correctCount += 1
             haptics.play(HapticPattern.CORRECT)
-            audio.announce("Correct. ${question.explanation}")
+            audio.announce(tr(Str.QUIZ_CORRECT_SAY, question.explanation))
         } else {
             missedIndexes = if (missedIndexes.isEmpty()) "$questionIndex" else "$missedIndexes,$questionIndex"
             haptics.play(HapticPattern.INCORRECT)
-            audio.announce("Incorrect. ${question.explanation}")
+            audio.announce(tr(Str.QUIZ_INCORRECT_SAY, question.explanation))
         }
     }
 
