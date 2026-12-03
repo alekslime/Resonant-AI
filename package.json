@@ -1,0 +1,7 @@
+{
+  "name": "resonant-ai-teacher",
+  "private": true,
+  "description": "Teacher site for Resonant (Netlify). The Android app is built with Gradle, not npm.",
+  "scripts": { "test": "node --test teacher/test/api.test.mjs" },
+  "dependencies": { "@netlify/blobs": "^8.1.0" }
+}
