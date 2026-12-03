@@ -5,6 +5,8 @@ import com.resonant.app.content.ActivityStore
 import com.resonant.app.ui.theme.TextSpacings
 import com.resonant.app.ui.theme.ActiveSpacing
 import com.resonant.app.ui.theme.AppFonts
+import com.resonant.app.i18n.ActiveLanguage
+import com.resonant.app.i18n.UiLanguage
 import com.resonant.app.ui.theme.ActiveFont
 import com.resonant.app.ui.theme.ActiveMotion
 import com.resonant.app.ui.theme.ActivePalette
@@ -49,6 +51,9 @@ class ResonantContainer(context: Context) {
         audio.onEngineChanged = { engine -> prefs.ttsEngine = engine }
         audio.restoreSpeedIndex(prefs.speedIndex)
         audio.onSpeedIndexChanged = { index -> prefs.speedIndex = index }
+        val language = UiLanguage.byId(prefs.uiLanguage)
+        ActiveLanguage.current = language
+        audio.setSpeechLocale(language.locale)
     }
     val soundCues = SoundCueManager(prefs, HeadphoneDetector(context))
 
