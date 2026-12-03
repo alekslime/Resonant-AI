@@ -83,7 +83,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import com.resonant.app.i18n.ActiveLanguage
+import com.resonant.app.i18n.Str
+import com.resonant.app.i18n.UiLanguage
 
+private const val LANGUAGE = "Language, Gjuha"
 private const val REPLAY_TUTORIAL = "Replay Tutorial"
 private const val YOUR_NAME = "Your name"
 private const val ADD_MATERIAL = "Add material from a file"
@@ -102,7 +106,7 @@ private const val ON_PHONE_AI = "On-phone AI"
 private const val CLEAR_HISTORY = "Clear chat history"
 private const val DEBUG_MODE = "Debug Mode"
 
-private val settingsItems = listOf(REPLAY_TUTORIAL, YOUR_NAME, ADD_MATERIAL, SOUND_CUES, COLOR_THEME, FONT, TEXT_SIZE, TEXT_SPACING, REDUCE_MOTION, VOICE_ENGINE, LIVE_VOICE, LIVE_SPEED, LIVE_MIC, OFFLINE_VOICE_MODEL, ON_PHONE_AI, CLEAR_HISTORY, DEBUG_MODE)
+private val settingsItems = listOf(LANGUAGE, REPLAY_TUTORIAL, YOUR_NAME, ADD_MATERIAL, SOUND_CUES, COLOR_THEME, FONT, TEXT_SIZE, TEXT_SPACING, REDUCE_MOTION, VOICE_ENGINE, LIVE_VOICE, LIVE_SPEED, LIVE_MIC, OFFLINE_VOICE_MODEL, ON_PHONE_AI, CLEAR_HISTORY, DEBUG_MODE)
 
 /** What is shown and spoken for an item. The toggle/state carries its own text, never a guess. */
 private fun liveVoiceLabel(id: String) = ResonantPrefs.LIVE_VOICES.firstOrNull { it.id == id }?.label ?: id
@@ -169,6 +173,7 @@ private fun labelFor(
     liveHold: Boolean,
     engineLabel: String
 ) = when (item) {
+    LANGUAGE -> "$LANGUAGE: ${ActiveLanguage.current.label}"
     COLOR_THEME -> "$COLOR_THEME: ${ActivePalette.current.label}"
     FONT -> "$FONT: ${ActiveFont.current.label}"
     TEXT_SIZE -> "$TEXT_SIZE: ${TextScale.percent(ActiveTextScale.current)} percent"
@@ -331,6 +336,23 @@ fun SettingsScreen(
     // touch target, so the two can never disagree.
     fun activate(item: String) {
         when (item) {
+            LANGUAGE -> {
+                val next = if (ActiveLanguage.current == UiLanguage.EN) UiLanguage.SQ else UiLanguage.EN
+                if (audio.setSpeechLocale(next.locale)) {
+                    ActiveLanguage.current = next
+                    prefs.uiLanguage = next.id
+                    // Re-queueing at the same position speaks the new state ("Language, Gjuha: Shqip").
+                    audio.setQueue(
+                        settingsItems.mapIndexed { i, s -> SemanticUnit("settings_$i", labelFor(s, soundCuesOn, voiceModelState, liveVoiceId, liveSpeed, liveHold, engineLabel)) },
+                        startIndex = settingsItems.indexOf(LANGUAGE),
+                        autoAdvance = false
+                    )
+                    haptics.play(HapticPattern.CONFIRM)
+                } else {
+                    haptics.play(HapticPattern.ERROR)
+                    audio.announce(Str.ALBANIAN_VOICE_MISSING.text(UiLanguage.EN))
+                }
+            }
             REPLAY_TUTORIAL -> onReplayTutorial()
             YOUR_NAME -> onOpenName()
             ADD_MATERIAL -> {
