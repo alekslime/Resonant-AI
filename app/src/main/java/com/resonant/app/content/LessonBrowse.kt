@@ -30,7 +30,8 @@ object LessonBrowse {
         val spoken: String get() = if (subject.isBlank()) title else "$subject: $title"
     }
 
-    fun groups(builtIn: List<Lesson>, own: List<Own>): List<Group> {
+    fun groups(allBuiltIn: List<Lesson>, own: List<Own>, language: String? = null): List<Group> {
+        val builtIn = inLanguage(allBuiltIn, language)
         val result = mutableListOf<Group>()
         for (grade in Curriculum.grades) {
             val lessons = builtIn.filter { it.grade == grade }
