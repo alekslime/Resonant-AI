@@ -358,5 +358,7 @@ object LessonData {
         plantAdaptationsLesson,
         binarySearchLesson,
         plateTectonicsLesson
-    ) + MoreContent.all + CurriculumContent.all + CurriculumMore.all + CurriculumLanguagesMath.all + CurriculumHistoryGeography.all + CurriculumCivicsMusic.all + CurriculumExtra.all
+    ) + MoreContent.all + CurriculumContent.all + CurriculumMore.all + CurriculumLanguagesMath.all + CurriculumHistoryGeography.all + CurriculumCivicsMusic.all + CurriculumExtra.all + CurriculumSq.all
+
+    fun forLanguage(language: String): List<Lesson> = allLessons.filter { it.language == language }
 }
