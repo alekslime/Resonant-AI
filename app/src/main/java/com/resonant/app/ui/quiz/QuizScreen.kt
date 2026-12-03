@@ -239,8 +239,8 @@ fun QuizScreen(
             Column(Modifier.fillMaxSize()) {
                 LessonsTopBar(
                     onBack = onBack,
-                    title = "Quizzes",
-                    backAnnouncement = "Leaving the quiz. Back to Quizzes.",
+                    title = tr(Str.QUIZZES),
+                    backAnnouncement = tr(Str.QUIZ_LEAVING),
                     onSettings = onOpenSettings
                 )
 
