@@ -1,5 +1,8 @@
 package com.resonant.app.content
 
+import com.resonant.app.i18n.Str
+import com.resonant.app.i18n.UiLanguage
+
 /**
  * What Chat says when the AI server can't be used: an answer taken from the lessons
  * that ship inside the app, so a dead server or the wrong Wi-Fi degrades the demo
@@ -39,8 +42,6 @@ object OfflineAnswers {
 
     /** The "no lesson on that" reply names at most this many topics. */
     private const val MAX_TOPICS_SPOKEN = 6
-
-    private const val PREFACE = "I can't reach the AI server, so this is from the lesson."
 
     // Question and request words are dropped: "what", "how" and "explain" are in almost
     // every question, so they say nothing about WHICH section is wanted.
@@ -106,14 +107,14 @@ object OfflineAnswers {
         if (section == null) {
             return Answer(
                 sentences = listOf(
-                    "I can't reach the AI server, and I don't have a lesson on that.",
-                    topicsLine(lessons)
+                    Str.OFFLINE_NO_LESSON.text(language),
+                    topicsLine(lessons, language)
                 ),
                 matched = false
             )
         }
         return Answer(
-            sentences = listOf(PREFACE, asSentence(section.title)) + section.units.map { it.text },
+            sentences = listOf(Str.OFFLINE_PREFACE.text(language), asSentence(section.title)) + section.units.map { it.text },
             matched = true
         )
     }
@@ -129,14 +130,14 @@ object OfflineAnswers {
         return wanted.sumOf { weights[it] ?: 0 }
     }
 
-    private fun topicsLine(lessons: List<Lesson>): String {
+    private fun topicsLine(lessons: List<Lesson>, language: UiLanguage): String {
         val topics = lessons.map { it.title.removePrefix("Introduction to ") }
         return when (topics.size) {
-            0 -> "There are no lessons to answer from yet."
-            1 -> "Try asking about ${topics[0]}."
+            0 -> Str.OFFLINE_TRY_NONE.text(language)
+            1 -> Str.OFFLINE_TRY_ONE.format(language, topics[0])
             // With dozens of lessons the full list takes a minute to hear: name a few and point to the list.
-            in 2..MAX_TOPICS_SPOKEN -> "Try asking about ${topics.dropLast(1).joinToString(", ")} or ${topics.last()}."
-            else -> "Try asking about ${topics.take(MAX_TOPICS_SPOKEN - 1).joinToString(", ")}, or any other lesson in the list."
+            in 2..MAX_TOPICS_SPOKEN -> Str.OFFLINE_TRY_LIST.format(language, topics.dropLast(1).joinToString(", "), topics.last())
+            else -> Str.OFFLINE_TRY_MANY.format(language, topics.take(MAX_TOPICS_SPOKEN - 1).joinToString(", "))
         }
     }
 
