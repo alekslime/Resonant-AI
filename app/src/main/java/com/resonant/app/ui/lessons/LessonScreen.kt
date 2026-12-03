@@ -51,6 +51,8 @@ import com.resonant.app.content.SemanticUnit
 import com.resonant.app.core.LocalAudioManager
 import com.resonant.app.core.LocalDebugState
 import com.resonant.app.core.LocalHapticManager
+import com.resonant.app.i18n.Str
+import com.resonant.app.i18n.tr
 import com.resonant.app.gestures.InteractionZone
 import com.resonant.app.gestures.ResonantGesture
 import com.resonant.app.gestures.SwipeDirection
@@ -101,7 +103,7 @@ fun LessonScreen(lesson: Lesson, onExit: () -> Unit, autoAdvance: Boolean = true
         if (audio.isPaused.value) return@LaunchedEffect
         finished = true
         haptics.play(HapticPattern.CORRECT)
-        audio.announce("Lesson finished. Long press the right edge to go back.")
+        audio.announce(tr(Str.LESSON_FINISHED_SAY))
     }
     LaunchedEffect(finished) {
         if (finished) {
@@ -116,9 +118,9 @@ fun LessonScreen(lesson: Lesson, onExit: () -> Unit, autoAdvance: Boolean = true
         // Say which mode this is before the first sentence (or that we are back, and resume
         // from the sentence we left on); the lesson waits for it.
         audio.announce(
-            if (resumeAt > 0) "Back to the lesson."
-            else if (autoAdvance) "Auto. The lesson will play on its own."
-            else "Manual. Tap the center of the screen to hear the next sentence."
+            if (resumeAt > 0) tr(Str.LESSON_RETURN)
+            else if (autoAdvance) tr(Str.LESSON_AUTO_SAY)
+            else tr(Str.LESSON_MANUAL_SAY)
         )
         audio.setQueue(
             flat.map { it.unit },
@@ -159,7 +161,7 @@ fun LessonScreen(lesson: Lesson, onExit: () -> Unit, autoAdvance: Boolean = true
     ) {
         GestureSurface(
             twoFingerSwipe = true,
-            hint = "Tap the left edge to pause, double-tap it to repeat, swipe right for the next section, pinch with two fingers to change the text size, or hold three fingers to hear where you are.",
+            hint = tr(Str.LESSON_HINT),
             onGesture = { gesture ->
             when (gesture) {
                 is ResonantGesture.Swipe -> if (gesture.zone == InteractionZone.CENTER) {
@@ -178,7 +180,7 @@ fun LessonScreen(lesson: Lesson, onExit: () -> Unit, autoAdvance: Boolean = true
                             haptics.play(HapticPattern.NEXT)
                         } else {
                             haptics.play(HapticPattern.EDGE)
-                            audio.announce("End of the lesson. Long press the right edge to go back.")
+                            audio.announce(tr(Str.LESSON_END))
                         }
                     }
                     InteractionZone.RIGHT_EDGE -> {}
@@ -190,8 +192,16 @@ fun LessonScreen(lesson: Lesson, onExit: () -> Unit, autoAdvance: Boolean = true
                 }
                 ResonantGesture.ThreeFingerTap -> audio.repeatCurrent()
                 ResonantGesture.ThreeFingerHold -> audio.announce(
-                    "You are in ${lesson.title}, section ${lastSectionIndex + 1} of ${lesson.sections.size}. " +
-                        "${if (autoAdvance) "Auto" else "Manual"} mode. Audio is ${if (audio.isPaused.value) "paused" else "playing"} at ${audio.speedLabel()}. Text size ${TextScale.percent(textScale)} percent."
+                    tr(
+                        Str.LESSON_WHERE,
+                        lesson.title,
+                        lastSectionIndex + 1,
+                        lesson.sections.size,
+                        tr(if (autoAdvance) Str.MODE_WORD_AUTO else Str.MODE_WORD_MANUAL),
+                        tr(if (audio.isPaused.value) Str.AUDIO_PAUSED else Str.AUDIO_PLAYING),
+                        audio.speedLabel(),
+                        TextScale.percent(textScale)
+                    )
                 )
                 ResonantGesture.HoldSpeedUp -> { if (audio.increaseSpeed()) haptics.play(HapticPattern.SPEED_UP) else haptics.play(HapticPattern.ERROR) }
                 ResonantGesture.HoldSpeedDown -> { if (audio.decreaseSpeed()) haptics.play(HapticPattern.SPEED_DOWN) else haptics.play(HapticPattern.ERROR) }
@@ -199,7 +209,7 @@ fun LessonScreen(lesson: Lesson, onExit: () -> Unit, autoAdvance: Boolean = true
             }
         }) {
             Column(Modifier.fillMaxSize()) {
-                LessonsTopBar(onBack = onExit, backAnnouncement = "Back to Lessons.", onSettings = onOpenSettings)
+                LessonsTopBar(onBack = onExit, backAnnouncement = tr(Str.BACK_LESSONS), onSettings = onOpenSettings)
 
                 Column(
                     Modifier
@@ -285,7 +295,7 @@ fun LessonScreen(lesson: Lesson, onExit: () -> Unit, autoAdvance: Boolean = true
                                 .padding(horizontal = 20.dp, vertical = 24.dp)
                         ) {
                             Text(
-                                text = "Lesson finished",
+                                text = tr(Str.LESSON_DONE_TITLE),
                                 fontFamily = MetropolisBlack,
                                 fontWeight = FontWeight.Black,
                                 fontSize = 32.sp,
@@ -294,7 +304,7 @@ fun LessonScreen(lesson: Lesson, onExit: () -> Unit, autoAdvance: Boolean = true
                                 color = BrandInk
                             )
                             Text(
-                                text = "Long press the right edge to go back.",
+                                text = tr(Str.LESSON_DONE_HINT),
                                 fontFamily = MetropolisBlack,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 20.sp,
