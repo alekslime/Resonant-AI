@@ -144,9 +144,9 @@ object OfflineAnswers {
     private fun asSentence(title: String): String =
         if (title.last() in ".?!") title else "$title."
 
-    /** Lowercased words with the boring ones dropped and plurals/tenses folded together. */
+    /** Lowercased words with the boring ones dropped and plurals/tenses folded together. Albanian ë and ç count as e and c. */
     internal fun tokens(text: String): List<String> =
-        Regex("[a-z0-9]+").findAll(text.lowercase())
+        Regex("[a-z0-9]+").findAll(text.lowercase().replace('ë', 'e').replace('ç', 'c'))
             .map { it.value }
             .filter { it.length > 1 && it !in STOPWORDS }
             .map { stem(it) }
