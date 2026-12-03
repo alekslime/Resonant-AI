@@ -66,6 +66,9 @@ import com.resonant.app.content.SemanticUnit
 import com.resonant.app.core.LocalAudioManager
 import com.resonant.app.core.LocalDebugState
 import com.resonant.app.core.LocalHapticManager
+import com.resonant.app.i18n.ActiveLanguage
+import com.resonant.app.i18n.Str
+import com.resonant.app.i18n.tr
 import com.resonant.app.gestures.InteractionZone
 import com.resonant.app.gestures.ResonantGesture
 import com.resonant.app.gestures.SwipeDirection
@@ -133,7 +136,7 @@ fun QuizBrowserScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     // Quizzes made in Chat come first, newest on top, then the built-in ones. Loaded below.
-    var quizSets by remember { mutableStateOf(QuizData.allQuizSets) }
+    var quizSets by remember { mutableStateOf(QuizData.forLanguage(ActiveLanguage.current.id)) }
 
     var index by remember { mutableIntStateOf(0) }
     var progressMap by remember { mutableStateOf<Map<String, QuizProgress>>(emptyMap()) }
@@ -143,15 +146,17 @@ fun QuizBrowserScreen(
     LaunchedEffect(Unit) {
         debug.setScreen("Quizzes")
         progressMap = QuizProgressStore.loadAll(context)
+        val language = ActiveLanguage.current.id
+        val builtInIds = QuizData.allQuizSets.map { it.id }.toSet()
         val sets = withContext(Dispatchers.IO) { GeneratedQuizStore.allWithBuiltIn(context) }
+            .filter { it.id !in builtInIds || it.language == language }
         quizSets = sets
         audio.setQueue(
             sets.mapIndexed { i, q ->
                 val p = progressMap[q.id] ?: QuizProgress()
                 SemanticUnit(
                     "quiz_browser_$i",
-                    "${q.title}. ${q.category}. ${q.questions.size} questions. " +
-                    "${p.statusLabel}. ${p.percentComplete} percent complete."
+                    tr(Str.QUIZ_CARD, q.title, q.category, q.questions.size, p.status.label(), p.percentComplete)
                 )
             },
             startIndex = 0,
