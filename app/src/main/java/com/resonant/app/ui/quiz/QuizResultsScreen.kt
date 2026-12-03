@@ -115,9 +115,9 @@ fun QuizResultsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (canRetry) {
-                    ResonantButton("Retry $missedCount missed", filled = true, onClick = { retry() })
+                    ResonantButton(tr(Str.RES_RETRY_BTN, missedCount), filled = true, onClick = { retry() })
                 }
-                ResonantButton("Back to quizzes", filled = !canRetry, onClick = {
+                ResonantButton(tr(Str.RES_BACK_BTN), filled = !canRetry, onClick = {
                     haptics.play(HapticPattern.CONFIRM)
                     onDone()
                 })
