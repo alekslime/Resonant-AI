@@ -52,10 +52,19 @@ object OfflineAnswers {
         "with", "at", "by", "from", "as", "so", "if", "then", "than", "there", "here",
         "some", "any", "just", "also", "very", "much",
         "what", "how", "why", "when", "where", "who", "which", "about",
-        "tell", "give", "explain", "describe", "talk", "say", "know", "want", "like"
+        "tell", "give", "explain", "describe", "talk", "say", "know", "want", "like",
+        // Albanian, with ë and ç folded to e and c (see [tokens]).
+        "eshte", "jane", "dhe", "apo", "ose", "nje", "te", "ne", "per", "me", "nga", "se", "qe", "por",
+        "si", "cfare", "pse", "kur", "ku", "kush", "cili", "cila", "cilet", "sa", "ky", "kjo", "keto",
+        "une", "ti", "ajo", "ata", "ato", "jam", "kam", "ka", "mund", "do", "ju", "na", "nuk",
+        "tregom", "tregomi", "shpjego", "pershkruaj", "flisni", "thuaj", "dua", "duhet"
     )
 
-    fun answer(question: String, lessons: List<Lesson> = LessonData.allLessons): Answer {
+    fun answer(
+        question: String,
+        lessons: List<Lesson> = LessonData.allLessons,
+        language: UiLanguage = UiLanguage.EN
+    ): Answer {
         val wanted = tokens(question).toSet()
 
         var best: LessonSection? = null
