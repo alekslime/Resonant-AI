@@ -87,22 +87,24 @@ fun QuizResultsScreen(
         }
     }
     val resultLabel = when {
-        percent == 100 -> "Perfect score!"
-        percent >= 80 -> "Great work."
-        percent >= 60 -> "Good effort."
-        else -> "Keep practicing."
+        percent == 100 -> tr(Str.RES_PERFECT)
+        percent >= 80 -> tr(Str.RES_GREAT)
+        percent >= 60 -> tr(Str.RES_GOOD)
+        else -> tr(Str.RES_KEEP)
     }
+    fun retryingText() = if (missedCount == 1) tr(Str.RES_RETRYING_ONE) else tr(Str.RES_RETRYING_MANY, missedCount)
+
     fun retry() {
         haptics.play(HapticPattern.SELECT)
-        audio.announce("Retrying $missedCount missed question${if (missedCount == 1) "" else "s"}.")
+        audio.announce(retryingText())
         onRetryMissed()
     }
 
     ResonantScaffold(
-        title = "Results",
-        subtitle = "$correct of $total correct",
+        title = tr(Str.RES_TITLE),
+        subtitle = tr(Str.RES_SUBTITLE, correct, total),
         onBack = onDone,
-        backAnnouncement = "Back to quizzes.",
+        backAnnouncement = tr(Str.RES_BACK_QUIZZES),
         // Real buttons for sighted users. They sit outside the GestureSurface on purpose (the
         // gesture detector consumes touches); the tap gestures below still do the same things.
         bottomBar = {
