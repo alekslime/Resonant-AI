@@ -126,7 +126,7 @@ fun LessonsScreen(group: String, onOpenLesson: (String) -> Unit, onBack: () -> U
     val context = LocalContext.current
     val store = remember { MaterialStore.forContext(context) }
     val builtIn = LessonData.allLessons
-    var lessons by remember { mutableStateOf(LessonBrowse.entries(group, builtIn, ownMaterial(store))) }
+    var lessons by remember { mutableStateOf(LessonBrowse.entries(group, builtIn, ownMaterial(store), ActiveLanguage.current.id)) }
     var index by remember { mutableIntStateOf(0) }
     // Id of the material the person has been asked to confirm deleting, if any.
     var confirmDelete by remember { mutableStateOf<String?>(null) }
@@ -144,7 +144,7 @@ fun LessonsScreen(group: String, onOpenLesson: (String) -> Unit, onBack: () -> U
         } else {
             confirmDelete = null
             if (store.delete(item.id)) {
-                val remaining = LessonBrowse.entries(group, builtIn, ownMaterial(store))
+                val remaining = LessonBrowse.entries(group, builtIn, ownMaterial(store), ActiveLanguage.current.id)
                 lessons = remaining
                 haptics.play(HapticPattern.CONFIRM)
                 if (remaining.isEmpty()) {
