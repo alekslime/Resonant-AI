@@ -109,7 +109,23 @@ enum class Str(val en: String, val sq: String) {
     AUDIO_PAUSED("paused", "në pauzë"),
     AUDIO_PLAYING("playing", "duke luajtur"),
     LESSON_DONE_TITLE("Lesson finished", "Mësimi mbaroi"),
-    LESSON_DONE_HINT("Long press the right edge to go back.", "Mbaj shtypur skajin e djathtë për t'u kthyer mbrapa.");
+    LESSON_DONE_HINT("Long press the right edge to go back.", "Mbaj shtypur skajin e djathtë për t'u kthyer mbrapa."),
+
+    OFFLINE_PREFACE(
+        "I can't reach the AI server, so this is from the lesson.",
+        "Nuk arrij serverin e inteligjencës artificiale, ndaj kjo është nga mësimi."
+    ),
+    OFFLINE_NO_LESSON(
+        "I can't reach the AI server, and I don't have a lesson on that.",
+        "Nuk arrij serverin e inteligjencës artificiale dhe nuk kam mësim për këtë."
+    ),
+    OFFLINE_TRY_NONE("There are no lessons to answer from yet.", "Ende nuk ka mësime nga të cilat të përgjigjem."),
+    OFFLINE_TRY_ONE("Try asking about %s.", "Provo të pyesësh për %s."),
+    OFFLINE_TRY_LIST("Try asking about %s or %s.", "Provo të pyesësh për %s ose %s."),
+    OFFLINE_TRY_MANY(
+        "Try asking about %s, or any other lesson in the list.",
+        "Provo të pyesësh për %s, ose për çdo mësim tjetër në listë."
+    );
 
     fun text(language: UiLanguage): String = if (language == UiLanguage.SQ) sq else en
 
