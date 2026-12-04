@@ -385,6 +385,26 @@ The Debug screen (Settings → Debug Mode) mirrors live state — screen, semant
   <img src="docs/divider.png" width="80" alt="">
 </div>
 
+## Gesture styles
+
+Settings, Gestures switches between two sets of finger movements. Every screen receives the same meanings either way, so the whole app changes at once.
+
+| Meaning | Resonant classic | TalkBack style |
+|---|---|---|
+| Next item | Swipe down (two fingers on lists) | Swipe right |
+| Previous item | Swipe up (two fingers on lists) | Swipe left |
+| Continue, next section, submit | Swipe right | Swipe down |
+| Back, previous section | Swipe left | Swipe up |
+| Select | Tap the middle | Double tap the middle |
+| Hear the current item again | Three-finger tap | Tap the middle once |
+| Pause or resume | Tap the left edge | Tap the left edge, or tap with two fingers |
+
+The edges, the right-edge speed hold, three-finger hold, pinch and four-finger rewind are the same in both. In TalkBack style an item you touch directly opens on a double tap, not a single one. The preset is `GesturePreset` in `gestures/GesturePreset.kt`; the mapping is `GestureMapper`, unit tested in `GesturePresetTest`. This is only the touch vocabulary: it does not yet make the screens work natively under a running TalkBack.
+
+<div align="center">
+  <img src="docs/divider.png" width="80" alt="">
+</div>
+
 ## TalkBack
 
 Resonant's gestures are raw touches read by its own detector. With TalkBack on, TalkBack owns the touch stream and Resonant's swipes/taps/holds never arrive, so the app detects it at launch (and live, if toggled from Quick Settings) and shows a notice with two ways forward:
