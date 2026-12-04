@@ -1,5 +1,6 @@
 package com.resonant.app.ui.chat
 
+import com.resonant.app.ui.components.resonantClickable
 import com.resonant.app.ui.theme.MinTouchTarget
 import com.resonant.app.ui.theme.ResonantOnBar
 import com.resonant.app.ui.theme.ResonantBar
@@ -113,7 +114,7 @@ fun AskPill(
                         role = Role.Button
                         contentDescription = "Add your own material"
                     }
-                    .clickable { onAddMaterial() },
+                    .resonantClickable { onAddMaterial() },
                 contentAlignment = Alignment.Center
             ) {
                 Text("+", style = PillText.copy(fontSize = 32.sp))
@@ -128,7 +129,7 @@ fun AskPill(
                     role = Role.Button
                     contentDescription = if (listening) "Listening" else "Ask by voice"
                 }
-                .clickable { onMic() },
+                .resonantClickable { onMic() },
             contentAlignment = Alignment.Center
         ) {
             MicIcon(tint = ResonantBar, modifier = Modifier.size(26.dp))
