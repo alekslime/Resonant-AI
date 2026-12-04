@@ -130,9 +130,10 @@ class TeacherClientTest {
             "/api/student/s1/lessons/L/quiz" to (200 to """{"ok":true}""")
         )
         TeacherClient.opened(site, "s1", "L")
-        TeacherClient.quiz(site, "s1", "L", 2, 3)
+        TeacherClient.quiz(site, "s1", "L", 2, 3, listOf(1))
         assertTrue(seen[0].startsWith("POST /api/student/s1/lessons/L/opened"))
         assertTrue(seen[1].contains("\"score\":2") && seen[1].contains("\"total\":3"))
+        assertTrue(seen[1].contains("\"missed\":[1]"))
     }
 
     @Test
