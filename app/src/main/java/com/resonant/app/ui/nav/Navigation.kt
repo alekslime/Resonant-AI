@@ -77,6 +77,7 @@ object Routes {
     const val DEBUG = "debug"
     const val SERVER_SETUP = "server_setup"
     const val NAME_SETUP = "name_setup"
+    const val CLASS_SETUP = "class_setup"
     const val ONBOARDING = "onboarding"
     const val SETUP = "setup"
     const val PROFILE = "profile"
