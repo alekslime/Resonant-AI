@@ -121,6 +121,19 @@ fun ClassSetupScreen(onDone: () -> Unit) {
             )
             Spacer(Modifier.height(20.dp))
             ResonantButton(text = if (joined == null) "Join class" else "Join another class", enabled = !busy, onClick = { join() })
+            if (joined != null) {
+                Spacer(Modifier.height(12.dp))
+                ResonantButton(
+                    text = "Leave class",
+                    filled = false,
+                    onClick = {
+                        TeacherSync.leave(context)
+                        joined = null
+                        haptics.play(HapticPattern.CONFIRM)
+                        audio.announce("You left the class. Lessons you already have stay in My material.")
+                    }
+                )
+            }
         }
     }
 }
