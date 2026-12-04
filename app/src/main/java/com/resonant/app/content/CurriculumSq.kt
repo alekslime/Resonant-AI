@@ -280,11 +280,78 @@ object CurriculumSq {
         )
     )
 
+    val albaniaGeographyLesson = Lesson(
+        id = "lesson_sq_geography_albania",
+        title = "Gjeografia e Shqipërisë",
+        subject = "Geography",
+        grade = 7,
+        language = LANGUAGE,
+        sections = listOf(
+            section("s1", "Vendndodhja dhe kufijtë", introWords + listOf("vendndodhja", "ndodhet", "kufijtë", "kufizohet", "kufi", "ballkan", "detin", "adriatik", "jon", "bregdet", "kryeqyteti", "tirana", "qytete", "port", "durrës"),
+                "Shqipëria ndodhet në Evropën juglindore, në Gadishullin Ballkanik.",
+                "Kufizohet me Malin e Zi në veriperëndim, me Kosovën në verilindje, me Maqedoninë e Veriut në lindje dhe me Greqinë në jug.",
+                "Në perëndim ka dalje në Detin Adriatik, dhe në jugperëndim në Detin Jon. Vija bregdetare është rreth treqind e gjashtëdhjetë kilometra e gjatë.",
+                "Kryeqyteti është Tirana. Qytete të tjera të mëdha janë Durrësi, Shkodra, Vlora dhe Korça.",
+                "Durrësi është porti kryesor i vendit."),
+            section("s2", "Relievi",
+                listOf("relievi", "reliev", "mal", "male", "malor", "kodra", "kodrinor", "ultësirë", "ultësira", "alpet", "korabi", "maja", "lartësi", "bujqësore", "bujqësi"),
+                "Shqipëria është kryesisht vend kodrinor dhe malor. Ultësirat zënë një pjesë më të vogël të territorit.",
+                "Në veri ngrihen Alpet Shqiptare, me maja të ashpra që mbulohen me dëborë gjatë dimrit.",
+                "Maja më e lartë e vendit është Maja e Korabit, në kufi me Maqedoninë e Veriut. Ajo është dy mijë e shtatëqind e gjashtëdhjetë e katër metra e lartë.",
+                "Në perëndim shtrihet Ultësira Perëndimore, buzë Adriatikut. Aty ka toka të mira bujqësore dhe jeton një pjesë e madhe e popullsisë."),
+            section("s3", "Lumenjtë dhe liqenet",
+                listOf("lumenjtë", "lumenj", "lumi", "drini", "vjosa", "semani", "shkumbini", "mati", "liqenet", "liqeni", "shkodrës", "ohrit", "prespës", "digë", "diga", "derdhet"),
+                "Drini është lumi më i gjatë që kalon nëpër Shqipëri dhe derdhet në Detin Adriatik.",
+                "Vjosa është një nga lumenjtë e fundit të egër në Evropë, sepse për një pjesë të madhe të rrugës rrjedh e lirë, pa diga.",
+                "Lumenj të tjerë të rëndësishëm janë Semani, Shkumbini dhe Mati.",
+                "Liqeni i Shkodrës është liqeni më i madh në Ballkan. Ai ndahet me Malin e Zi.",
+                "Liqeni i Ohrit ndahet me Maqedoninë e Veriut dhe është një nga liqenet më të vjetër dhe më të thellë në Evropë.",
+                "Liqeni i Prespës ndahet me Greqinë dhe Maqedoninë e Veriut."),
+            section("s4", "Klima dhe energjia",
+                listOf("klima", "klimë", "mesdhetare", "verë", "dimër", "shi", "dëborë", "temperatura", "energji", "energjia", "elektrike", "hidrocentral", "hidrocentralet", "ujë", "rrymë"),
+                "Bregdeti dhe ultësirat kanë klimë mesdhetare. Vera është e nxehtë dhe e thatë, ndërsa dimri është i butë dhe me shumë shi.",
+                "Në male klima është më e freskët. Gjatë dimrit atje bie shumë dëborë dhe temperaturat janë më të ulëta.",
+                "Shqipëria ka shumë lumenj me rrjedhje të fortë, ndaj pjesa më e madhe e energjisë elektrike prodhohet nga hidrocentralet.",
+                "Hidrocentralet përdorin forcën e ujit që rrjedh për të prodhuar rrymë."),
+            section("s5", "Përmbledhje", takeawayWords + listOf("shqipëria", "gjeografia", "vendi"),
+                "Shqipëria ndodhet në Ballkan, me dalje në Detin Adriatik dhe në Detin Jon.",
+                "Vendi është kryesisht malor. Maja më e lartë është Maja e Korabit, dhe ultësira kryesore është ajo perëndimore.",
+                "Lumi më i gjatë është Drini, dhe Liqeni i Shkodrës është liqeni më i madh në Ballkan.",
+                "Klima është mesdhetare në bregdet dhe më e ftohtë në male, dhe shumica e energjisë vjen nga uji.")
+        )
+    )
+
+    val albaniaGeographyQuiz = QuizSet(
+        id = "quiz_sq_geography_albania",
+        title = "Gjeografia e Shqipërisë",
+        category = category("Geography", 7),
+        subject = "Geography",
+        grade = 7,
+        language = LANGUAGE,
+        questions = listOf(
+            q("sga_q1", "Cili është kryeqyteti i Shqipërisë?", 2,
+                "Kryeqyteti i Shqipërisë është Tirana.",
+                "Durrësi", "Shkodra", "Tirana", "Vlora"),
+            q("sga_q2", "Cila është maja më e lartë e Shqipërisë?", 0,
+                "Maja e Korabit është maja më e lartë e vendit, në kufi me Maqedoninë e Veriut.",
+                "Maja e Korabit", "Mali i Tomorrit", "Mali i Dajtit", "Mali i Çikës"),
+            q("sga_q3", "Cili është lumi më i gjatë që kalon nëpër Shqipëri?", 3,
+                "Drini është lumi më i gjatë që kalon nëpër Shqipëri dhe derdhet në Detin Adriatik.",
+                "Mati", "Semani", "Shkumbini", "Drini"),
+            q("sga_q4", "Cili liqen ndahet me Malin e Zi dhe është më i madhi në Ballkan?", 1,
+                "Liqeni i Shkodrës është liqeni më i madh në Ballkan dhe ndahet me Malin e Zi.",
+                "Liqeni i Ohrit", "Liqeni i Shkodrës", "Liqeni i Prespës", "Liqeni i Komanit"),
+            q("sga_q5", "Çfarë klime ka bregdeti shqiptar?", 2,
+                "Bregdeti ka klimë mesdhetare, me verë të nxehtë e të thatë dhe dimër të butë e me shi.",
+                "Klimë polare", "Klimë shkretëtire", "Klimë mesdhetare", "Klimë e ftohtë malore")
+        )
+    )
+
     val all: List<Lesson> = listOf(
-        statisticsLesson, nervousSystemLesson, hardwareSoftwareLesson, onlineSafetyLesson
+        statisticsLesson, nervousSystemLesson, hardwareSoftwareLesson, onlineSafetyLesson, albaniaGeographyLesson
     ).sortedBy { Curriculum.sortKey(it.subject, it.grade) }
 
     val allQuizzes: List<QuizSet> = listOf(
-        statisticsQuiz, nervousSystemQuiz, hardwareSoftwareQuiz, onlineSafetyQuiz
+        statisticsQuiz, nervousSystemQuiz, hardwareSoftwareQuiz, onlineSafetyQuiz, albaniaGeographyQuiz
     ).sortedBy { Curriculum.sortKey(it.subject, it.grade) }
 }
