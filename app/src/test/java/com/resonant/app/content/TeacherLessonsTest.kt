@@ -118,4 +118,11 @@ class TeacherLessonsTest {
     fun no_questions_means_no_quiz() {
         assertNull(TeacherLessons.quiz(TeacherLessons.parse(lesson(JSONArray()))!!))
     }
+
+    @Test
+    fun quiz_ids_round_trip() {
+        assertEquals("ab12", TeacherLessons.remoteIdOf(TeacherLessons.quizId("ab12")))
+        assertNull(TeacherLessons.remoteIdOf("q_binary_search"))
+        assertNull(TeacherLessons.remoteIdOf("t_"))
+    }
 }
