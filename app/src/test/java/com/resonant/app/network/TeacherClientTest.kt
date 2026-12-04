@@ -39,4 +39,15 @@ class TeacherClientTest {
         assertEquals("http://10.0.0.2:8788", TeacherClient.normalizeBase("http://10.0.0.2:8788/"))
         assertNull(TeacherClient.normalizeBase("   "))
     }
+
+    @Test
+    fun join_sends_the_code_and_name_and_reads_the_student() {
+        val site = serve("/api/join" to (200 to """{"student_id":"s1","class_name":"7A"}"""))
+        val j = TeacherClient.join(site, " 123456 ", " Elira ")
+        assertEquals("s1", j.studentId)
+        assertEquals("7A", j.className)
+        val body = JSONObject(seen.single().substringAfter("{").let { "{$it" })
+        assertEquals("123456", body.getString("code"))
+        assertEquals("Elira", body.getString("name"))
+    }
 }
