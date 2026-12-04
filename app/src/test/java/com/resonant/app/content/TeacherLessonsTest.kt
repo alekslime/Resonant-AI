@@ -101,4 +101,16 @@ class TeacherLessonsTest {
         assertEquals(listOf("b", "d"), q.options.map { it.text })
         assertEquals(1, q.correctIndex)
     }
+
+    @Test
+    fun unusable_questions_are_skipped() {
+        val quiz = JSONArray()
+            .put(question("", listOf("a", "b"), 0))
+            .put(question("Blank answer?", listOf("a", "", "c"), 1))
+            .put(question("One option?", listOf("a", "", ""), 0))
+            .put(question("Out of range?", listOf("a", "b"), 5))
+            .put(question("Fine?", listOf("a", "b"), 1))
+        val r = TeacherLessons.parse(lesson(quiz))!!
+        assertEquals(listOf("Fine?"), r.questions.map { it.prompt })
+    }
 }
