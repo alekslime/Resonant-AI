@@ -63,4 +63,7 @@ object TeacherLessons {
 
     private fun prefix(language: String) = if (language == "sq") "Nga mësuesi: " else "From your teacher: "
 
+    /** The name the lesson gets in the Lessons list. */
+    fun title(r: Remote) = prefix(r.language) + r.title
+
 }
