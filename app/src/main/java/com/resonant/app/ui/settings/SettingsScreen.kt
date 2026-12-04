@@ -63,6 +63,9 @@ import com.resonant.app.core.LocalAudioManager
 import com.resonant.app.core.LocalDebugState
 import com.resonant.app.core.LocalHapticManager
 import com.resonant.app.core.ResonantPrefs
+import com.resonant.app.gestures.ActiveGesturePreset
+import com.resonant.app.gestures.GesturePreset
+import com.resonant.app.gestures.GesturePresets
 import com.resonant.app.gestures.InteractionZone
 import com.resonant.app.gestures.ResonantGesture
 import com.resonant.app.gestures.SwipeDirection
@@ -98,6 +101,7 @@ private const val FONT = "Font"
 private const val TEXT_SIZE = "Text size"
 private const val TEXT_SPACING = "Text spacing"
 private const val REDUCE_MOTION = "Reduce motion"
+private const val GESTURES = "Gestures"
 private const val VOICE_ENGINE = "Voice engine"
 private const val LIVE_VOICE = "Live voice"
 private const val LIVE_SPEED = "Live speed"
@@ -107,7 +111,7 @@ private const val ON_PHONE_AI = "On-phone AI"
 private const val CLEAR_HISTORY = "Clear chat history"
 private const val DEBUG_MODE = "Debug Mode"
 
-private val settingsItems = listOf(LANGUAGE, REPLAY_TUTORIAL, YOUR_NAME, JOIN_CLASS, ADD_MATERIAL, SOUND_CUES, COLOR_THEME, FONT, TEXT_SIZE, TEXT_SPACING, REDUCE_MOTION, VOICE_ENGINE, LIVE_VOICE, LIVE_SPEED, LIVE_MIC, OFFLINE_VOICE_MODEL, ON_PHONE_AI, CLEAR_HISTORY, DEBUG_MODE)
+private val settingsItems = listOf(LANGUAGE, REPLAY_TUTORIAL, YOUR_NAME, JOIN_CLASS, ADD_MATERIAL, SOUND_CUES, COLOR_THEME, FONT, TEXT_SIZE, TEXT_SPACING, REDUCE_MOTION, GESTURES, VOICE_ENGINE, LIVE_VOICE, LIVE_SPEED, LIVE_MIC, OFFLINE_VOICE_MODEL, ON_PHONE_AI, CLEAR_HISTORY, DEBUG_MODE)
 
 /** What is shown and spoken for an item. The toggle/state carries its own text, never a guess. */
 private fun liveVoiceLabel(id: String) = ResonantPrefs.LIVE_VOICES.firstOrNull { it.id == id }?.label ?: id
@@ -180,6 +184,7 @@ private fun labelFor(
     TEXT_SIZE -> "$TEXT_SIZE: ${TextScale.percent(ActiveTextScale.current)} percent"
     TEXT_SPACING -> "$TEXT_SPACING: ${ActiveSpacing.current.label}"
     REDUCE_MOTION -> "$REDUCE_MOTION: ${if (ActiveMotion.userReduced) "on" else "off"}"
+    GESTURES -> "$GESTURES: ${ActiveGesturePreset.current.label}"
     VOICE_ENGINE -> "$VOICE_ENGINE: $engineLabel"
     LIVE_VOICE -> "$LIVE_VOICE: ${liveVoiceLabel(liveVoiceId)}"
     LIVE_SPEED -> "$LIVE_SPEED: ${liveSpeedLabel(liveSpeed)}"
@@ -431,6 +436,19 @@ fun SettingsScreen(
                 audio.setQueue(
                     settingsItems.mapIndexed { i, s -> SemanticUnit("settings_$i", labelFor(s, soundCuesOn, voiceModelState, liveVoiceId, liveSpeed, liveHold, engineLabel)) },
                     startIndex = settingsItems.indexOf(REDUCE_MOTION),
+                    autoAdvance = false
+                )
+                haptics.play(HapticPattern.CONFIRM)
+            }
+            GESTURES -> {
+                // Resonant classic <-> TalkBack style. Every screen reads the same meanings, so this
+                // one switch changes the whole app. Re-queueing speaks the new state.
+                val next = GesturePresets.next(ActiveGesturePreset.current)
+                ActiveGesturePreset.current = next
+                prefs.gesturePreset = next.id
+                audio.setQueue(
+                    settingsItems.mapIndexed { i, s -> SemanticUnit("settings_$i", labelFor(s, soundCuesOn, voiceModelState, liveVoiceId, liveSpeed, liveHold, engineLabel)) },
+                    startIndex = settingsItems.indexOf(GESTURES),
                     autoAdvance = false
                 )
                 haptics.play(HapticPattern.CONFIRM)
