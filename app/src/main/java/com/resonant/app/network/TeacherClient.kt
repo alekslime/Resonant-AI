@@ -43,6 +43,10 @@ object TeacherClient {
         return Batch(r.optLong("now"), list)
     }
 
+    fun opened(site: String, studentId: String, lessonId: String) {
+        call("POST", site, "/api/student/$studentId/lessons/$lessonId/opened", JSONObject())
+    }
+
     private fun call(method: String, site: String, path: String, body: JSONObject?): JSONObject {
         val base = normalizeBase(site) ?: throw TeacherException("Enter the teacher site address first.")
         val conn = try {
