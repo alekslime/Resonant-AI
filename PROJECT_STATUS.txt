@@ -156,3 +156,22 @@ it, and watch which students opened it. Students use the Android app, not the we
 - Tested: 4 Node tests of the API logic (in-memory store, fake AI). NOT tested: a real
   Gemini lesson, a photo upload, approve and the live counters on the deployed site, the
   background function and Blobs. Signing in on the deployed site works (2026-12-04).
+
+----------------------------------------------------------------------
+9. JOIN A CLASS ON THE PHONE (added 2026-12-04)
+----------------------------------------------------------------------
+- Settings > Join a class: class code, name, site address (default
+  https://resonantai.netlify.app, unconfirmed). Files: network/TeacherClient.kt,
+  content/TeacherLessons.kt, content/TeacherSync.kt, ui/settings/ClassSetupScreen.kt,
+  plus small hooks in ui/nav/Navigation.kt and ui/home/HomeScreen.kt.
+- Home checks every 30 s and speaks "New lesson from your teacher: ...". The lesson is
+  filed in My material as "From your teacher: <title>"; the quiz is in the Quizzes list
+  (ids start t_). Opening the lesson and finishing the quiz are reported to the teacher
+  (a quiz result made offline waits and is sent at the next check).
+- 77 small commits on main. Tested on the JVM: TeacherLessonsTest, TeacherClientTest,
+  and the sync code against the real API logic on localhost, with a stand-in Android
+  layer. NOT tested: gradlew build and tests, the Compose screen, anything on the phone.
+- Known limits: the code is typed on the keyboard (not eyes-free yet); Albanian teacher
+  lessons are read with the app's current voice (MaterialParser marks all material en);
+  no notification when the app is closed; lessons are not in the grade groups;
+  teacher quizzes share the 20-quiz store with Test me quizzes.
