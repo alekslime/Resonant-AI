@@ -93,4 +93,12 @@ class TeacherLessonsTest {
         assertEquals('C', q.questions[0].options[2].letter)
         assertTrue(q.questions[0].explanation.contains("C: c"))
     }
+
+    @Test
+    fun blank_options_are_dropped_and_the_answer_moves_with_its_option() {
+        val quiz = JSONArray().put(question("Q?", listOf("", "b", "", "d"), 3))
+        val q = TeacherLessons.quiz(TeacherLessons.parse(lesson(quiz))!!)!!.questions[0]
+        assertEquals(listOf("b", "d"), q.options.map { it.text })
+        assertEquals(1, q.correctIndex)
+    }
 }
