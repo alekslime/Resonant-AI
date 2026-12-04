@@ -274,7 +274,7 @@ fun LessonsScreen(group: String, onOpenLesson: (String) -> Unit, onBack: () -> U
     }
 }
 
-private fun ownMaterial(store: MaterialStore) = store.list().map { LessonBrowse.Own(it.id, it.title) }
+private fun ownMaterial(store: MaterialStore) = store.list().map { LessonBrowse.Own(it.id, it.title, it.teacher) }
 
 @Composable
 private fun SubjectHeading(text: String) {

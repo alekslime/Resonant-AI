@@ -93,7 +93,7 @@ fun LessonGroupsScreen(onOpenGroup: (String) -> Unit, onBack: () -> Unit, onOpen
     val context = LocalContext.current
     val store = remember { MaterialStore.forContext(context) }
     val groups = remember {
-        LessonBrowse.groups(LessonData.allLessons, store.list().map { LessonBrowse.Own(it.id, it.title) }, ActiveLanguage.current.id)
+        LessonBrowse.groups(LessonData.allLessons, store.list().map { LessonBrowse.Own(it.id, it.title, it.teacher) }, ActiveLanguage.current.id)
     }
     var index by rememberSaveable { mutableStateOf(0) }
 
