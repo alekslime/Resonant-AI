@@ -33,4 +33,6 @@ object TeacherSync {
 
     data class Membership(val site: String, val studentId: String, val className: String)
 
+    private fun sp(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
 }
