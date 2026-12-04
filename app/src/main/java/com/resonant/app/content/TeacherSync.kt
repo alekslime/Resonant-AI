@@ -43,6 +43,21 @@ object TeacherSync {
         return Membership(site(c), id, p.getString(K_CLASS, "").orEmpty())
     }
 
+    /** Joins by class code. Throws [TeacherClient.TeacherException] with a speakable message. */
+    suspend fun join(c: Context, site: String, code: String, name: String): TeacherClient.Joined =
+        withContext(Dispatchers.IO) {
+            val joined = TeacherClient.join(site, code, name)
+            synchronized(lock) {
+                sp(c).edit()
+                    .putString(K_SITE, site.trim())
+                    .putString(K_STUDENT, joined.studentId)
+                    .putString(K_CLASS, joined.className)
+                    .remove(K_LAST)
+                    .apply()
+            }
+            joined
+        }
+
     private fun readMap(s: String?) = try { JSONObject(s ?: "{}") } catch (e: Exception) { JSONObject() }
     private fun readArray(s: String?) = try { JSONArray(s ?: "[]") } catch (e: Exception) { JSONArray() }
 }
