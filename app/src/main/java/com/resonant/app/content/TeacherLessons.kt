@@ -14,4 +14,15 @@ object TeacherLessons {
 
     data class Question(val prompt: String, val options: List<String>, val correct: Int)
 
+    data class Remote(
+        val id: String,
+        val title: String,
+        /** "en" or "sq". */
+        val language: String,
+        val approvedAt: Long,
+        /** Heading to body, in order. Empty bodies are dropped. */
+        val sections: List<Pair<String, String>>,
+        val questions: List<Question>
+    )
+
 }
