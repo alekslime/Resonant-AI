@@ -49,6 +49,24 @@ class MaterialStoreTest {
     }
 
     @Test
+    fun a_language_is_kept_with_the_material_and_reaches_the_lesson() {
+        val s = store()
+        val entry = s.add("mesim.md", "# Gjeografia\nShqipëria ndodhet në Ballkan.", 1000, "sq")!!
+        assertEquals("sq", entry.language)
+        assertEquals("sq", store().list().single().language)
+        assertEquals("sq", store().lesson(entry.id)!!.language)
+    }
+
+    @Test
+    fun material_without_a_language_keeps_the_default_and_follows_the_app() {
+        val s = store()
+        val entry = s.add("notes.md", "# Cells\nCells are small.", 1000)!!
+        assertEquals("", entry.language)
+        assertEquals("", store().list().single().language)
+        assertEquals("en", store().lesson(entry.id)!!.language)
+    }
+
+    @Test
     fun text_with_nothing_readable_is_refused_and_not_saved() {
         val s = store()
         assertNull(s.add("empty.txt", "  \n\n ", 1000))
