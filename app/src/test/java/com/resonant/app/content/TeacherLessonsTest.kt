@@ -50,4 +50,14 @@ class TeacherLessonsTest {
             .put(JSONObject().put("heading", "B").put("body", "   ")))
         assertEquals(1, TeacherLessons.parse(o)!!.sections.size)
     }
+
+    @Test
+    fun material_text_reads_back_as_five_sections_with_the_same_titles() {
+        val r = TeacherLessons.parse(lesson())!!
+        val parsed = MaterialParser.parse("m1", TeacherLessons.title(r), TeacherLessons.materialText(r))!!
+        assertEquals(5, parsed.sections.size)
+        assertEquals("Key takeaway", parsed.sections.last().title)
+        assertEquals("Part 1", parsed.sections.first().title)
+        assertTrue(parsed.sections.first().units.size >= 2)
+    }
 }
