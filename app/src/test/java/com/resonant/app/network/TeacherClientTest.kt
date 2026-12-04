@@ -57,4 +57,14 @@ class TeacherClientTest {
         try { TeacherClient.join(site, "000000", "Elira"); throw AssertionError("should fail") }
         catch (e: TeacherClient.TeacherException) { assertEquals("That code is not right", e.message) }
     }
+
+    @Test
+    fun empty_code_or_name_never_reaches_the_server() {
+        val site = serve()
+        for ((code, name) in listOf("" to "Elira", "123456" to "  ")) {
+            try { TeacherClient.join(site, code, name); throw AssertionError("should fail") }
+            catch (e: TeacherClient.TeacherException) { assertTrue(e.message!!.startsWith("Enter")) }
+        }
+        assertTrue(seen.isEmpty())
+    }
 }
