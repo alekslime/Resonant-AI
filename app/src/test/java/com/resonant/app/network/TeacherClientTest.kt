@@ -67,4 +67,13 @@ class TeacherClientTest {
         }
         assertTrue(seen.isEmpty())
     }
+
+    @Test
+    fun lessons_come_back_with_the_servers_clock() {
+        val site = serve("/api/student/s1/lessons" to (200 to """{"now":500,"lessons":[{"id":"a"},{"id":"b"}]}"""))
+        val b = TeacherClient.lessons(site, "s1", 42)
+        assertEquals(500L, b.now)
+        assertEquals(listOf("a", "b"), b.lessons.map { it.getString("id") })
+        assertEquals("GET /api/student/s1/lessons?after=42", seen.single())
+    }
 }
