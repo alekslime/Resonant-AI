@@ -392,6 +392,9 @@ fun ResonantNavHost(startDestination: String = Routes.HOME) {
         composable(Routes.NAME_SETUP) {
             NameSetupScreen(onDone = goBack)
         }
+        composable(Routes.CLASS_SETUP) {
+            ClassSetupScreen(onDone = goBack)
+        }
         composable(Routes.SERVER_SETUP) {
             ServerSetupScreen(onDone = goBack)
         }
