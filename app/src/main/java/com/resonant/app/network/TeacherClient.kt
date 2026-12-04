@@ -47,6 +47,10 @@ object TeacherClient {
         call("POST", site, "/api/student/$studentId/lessons/$lessonId/opened", JSONObject())
     }
 
+    fun quiz(site: String, studentId: String, lessonId: String, score: Int, total: Int) {
+        call("POST", site, "/api/student/$studentId/lessons/$lessonId/quiz", JSONObject().put("score", score).put("total", total))
+    }
+
     private fun call(method: String, site: String, path: String, body: JSONObject?): JSONObject {
         val base = normalizeBase(site) ?: throw TeacherException("Enter the teacher site address first.")
         val conn = try {
