@@ -29,4 +29,6 @@ object TeacherSync {
     private const val K_PENDING = "pending_quiz"   // [ { lesson, score, total } ] not yet delivered
     private const val OVERLAP_SECONDS = 10L
 
+    private val lock = Any()
+
 }
