@@ -90,6 +90,7 @@ import com.resonant.app.i18n.UiLanguage
 private const val LANGUAGE = "Language, Gjuha"
 private const val REPLAY_TUTORIAL = "Replay Tutorial"
 private const val YOUR_NAME = "Your name"
+private const val JOIN_CLASS = "Join a class"
 private const val ADD_MATERIAL = "Add material from a file"
 private const val SOUND_CUES = "Sound cues"
 private const val COLOR_THEME = "Color theme"
