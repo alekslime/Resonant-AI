@@ -69,4 +69,11 @@ object TeacherLessons {
     /** File name handed to [MaterialStore.add], which turns it into the list title. */
     fun fileName(r: Remote) = title(r).replace(Regex("""[/\\]"""), " ") + ".md"
 
+    /** Markdown the parser reads: one heading and one body per section. */
+    fun materialText(r: Remote): String =
+        r.sections.mapIndexed { i, (heading, body) ->
+            val h = heading.replace(Regex("""^#+\s*"""), "").ifEmpty { "Part ${i + 1}" }
+            "# $h\n\n" + body.lines().joinToString("\n") { it.replace(Regex("""^\s*#+\s*"""), "") }
+        }.joinToString("\n\n") + "\n"
+
 }
