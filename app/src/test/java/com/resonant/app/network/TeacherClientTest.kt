@@ -50,4 +50,11 @@ class TeacherClientTest {
         assertEquals("123456", body.getString("code"))
         assertEquals("Elira", body.getString("name"))
     }
+
+    @Test
+    fun the_servers_own_words_are_what_gets_spoken() {
+        val site = serve("/api/join" to (404 to """{"detail":"That code is not right"}"""))
+        try { TeacherClient.join(site, "000000", "Elira"); throw AssertionError("should fail") }
+        catch (e: TeacherClient.TeacherException) { assertEquals("That code is not right", e.message) }
+    }
 }
