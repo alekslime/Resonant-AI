@@ -1,5 +1,6 @@
 package com.resonant.app.ui.settings
 
+import com.resonant.app.ui.components.resonantClickable
 import com.resonant.app.ui.theme.TextScale
 import com.resonant.app.ui.theme.ActiveTextScale
 import com.resonant.app.ui.components.focusLift
@@ -680,11 +681,11 @@ fun SettingsScreen(
                             // Focus is the same idea as Home: the current item is the inverted one.
                             .background(focusColor(if (focused) BrandInk else ResonantCard))
                             .cardBorder(cardShape())
-                            .clickable {
-                                if (holdDown || SystemClock.uptimeMillis() < ignoreClickUntil) return@clickable
+                            .resonantClickable {
+                                if (holdDown || SystemClock.uptimeMillis() < ignoreClickUntil) return@resonantClickable
                                 if (picking != null) {
                                     confirmPick()
-                                    return@clickable
+                                    return@resonantClickable
                                 }
                                 audio.jumpTo(i)
                                 haptics.play(HapticPattern.SELECT)
