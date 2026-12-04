@@ -76,8 +76,10 @@ class HintEngine(
 
 /** What a hint says. Screens can pass their own sentence; this is the default. */
 object HintText {
-    fun general(twoFingerSwipe: Boolean): String =
-        if (twoFingerSwipe) {
+    fun general(twoFingerSwipe: Boolean, preset: GesturePreset = ActiveGesturePreset.current): String =
+        if (preset == GesturePreset.TALKBACK) {
+            "Swipe right for the next item, tap twice to choose, tap once to hear it again, or hold three fingers to hear where you are."
+        } else if (twoFingerSwipe) {
             "Swipe down with two fingers for the next item, tap the middle to choose, or hold three fingers to hear where you are."
         } else {
             "Swipe down for the next option, tap the middle to choose, or hold three fingers to hear where you are."
