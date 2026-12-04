@@ -1,5 +1,6 @@
 package com.resonant.app.ui.lessons
 
+import com.resonant.app.ui.components.resonantClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.LocalIndication
 import com.resonant.app.ui.components.pressScale
@@ -76,7 +77,7 @@ internal fun LessonsTopBar(
                 .clip(controlShape())
                 .background(bar)
                 .controlBorder(controlShape())
-                .clickable(interactionSource = pressSource, indication = LocalIndication.current) { haptics.play(HapticPattern.BACK); audio.announce(backAnnouncement); onBack() }
+                .resonantClickable(interactionSource = pressSource, indication = LocalIndication.current) { haptics.play(HapticPattern.BACK); audio.announce(backAnnouncement); onBack() }
                 .padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
@@ -94,7 +95,7 @@ internal fun LessonsTopBar(
                 .clip(CircleShape)
                 .background(bar)
                 .controlBorder(CircleShape)
-                .then(if (onSettings != null) Modifier.clickable { onSettings() } else Modifier),
+                .then(if (onSettings != null) Modifier.resonantClickable { onSettings() } else Modifier),
             contentAlignment = Alignment.Center
         ) {
             SettingsIcon(tint = ResonantOnBar, modifier = Modifier.size(24.dp))
