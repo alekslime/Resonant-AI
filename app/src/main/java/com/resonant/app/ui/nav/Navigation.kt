@@ -4,12 +4,15 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.scaleIn
 import com.resonant.app.core.LocalAudioManager
+import com.resonant.app.i18n.ActiveLanguage
+import com.resonant.app.i18n.UiLanguage
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -233,6 +236,15 @@ fun ResonantNavHost(startDestination: String = Routes.HOME) {
             val context = LocalContext.current
             val lesson = remember(id) {
                 LessonLibrary.find(MaterialStore.forContext(context), id) ?: LessonData.binarySearchLesson
+            }
+            // A teacher lesson knows its language: speak it in that voice, then go back to the app language.
+            val lessonLanguage = remember(lesson.id) {
+                MaterialStore.forContext(context).list().firstOrNull { it.id == lesson.id }?.language.orEmpty()
+            }
+            DisposableEffect(lesson.id) {
+                val own = UiLanguage.entries.firstOrNull { it.id == lessonLanguage }
+                if (own != null) audio.setSpeechLocale(own.locale)
+                onDispose { audio.setSpeechLocale(ActiveLanguage.current.locale) }
             }
             // Chat answers from the own material opened last; a built-in lesson clears it.
             LaunchedEffect(lesson.id) {
