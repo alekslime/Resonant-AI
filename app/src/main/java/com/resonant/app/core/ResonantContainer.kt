@@ -15,6 +15,8 @@ import android.content.Context
 import android.provider.Settings
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.resonant.app.audio.AudioManager
+import com.resonant.app.gestures.ActiveGesturePreset
+import com.resonant.app.gestures.GesturePresets
 import com.resonant.app.haptics.HapticManager
 import com.resonant.app.network.CloudAiConfig
 import com.resonant.app.network.OllamaConfig
@@ -40,6 +42,7 @@ class ResonantContainer(context: Context) {
         ActiveFont.chosen = prefs.font != null
         ActiveSpacing.chosen = prefs.textSpacing != null
         ActiveMotion.userReduced = prefs.reduceMotion
+        ActiveGesturePreset.current = GesturePresets.byId(prefs.gesturePreset)
         ActiveTextScale.current = prefs.textScale
         ActiveMotion.systemReduced =
             Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
