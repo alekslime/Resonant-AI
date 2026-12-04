@@ -108,6 +108,21 @@ object TeacherSync {
         }
     }
 
+    /** Sends a finished teacher quiz. If the phone is offline the result waits and goes with the next [sync]. */
+    suspend fun reportQuiz(c: Context, quizId: String, correct: Int, total: Int) = withContext(Dispatchers.IO) {
+        synchronized(lock) {
+            val remote = TeacherLessons.remoteIdOf(quizId) ?: return@synchronized
+            val m = membership(c) ?: return@synchronized
+            try {
+                TeacherClient.quiz(m.site, m.studentId, remote, correct, total)
+            } catch (e: Exception) {
+                val pending = readArray(sp(c).getString(K_PENDING, null))
+                pending.put(JSONObject().put("lesson", remote).put("score", correct).put("total", total))
+                sp(c).edit().putString(K_PENDING, pending.toString()).apply()
+            }
+        }
+    }
+
     private fun flushPending(c: Context, m: Membership) {
         val pending = readArray(sp(c).getString(K_PENDING, null))
         if (pending.length() == 0) return
