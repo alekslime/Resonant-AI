@@ -57,6 +57,7 @@ fun ClassSetupScreen(onDone: () -> Unit) {
 
     LaunchedEffect(Unit) {
         debug.setScreen("Join a class")
+        joined?.let { audio.announce("You are in ${it.className.ifBlank { "a class" }}.") }
     }
 
     fun join() {
