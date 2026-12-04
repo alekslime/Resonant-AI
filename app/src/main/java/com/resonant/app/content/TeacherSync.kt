@@ -31,4 +31,6 @@ object TeacherSync {
 
     private val lock = Any()
 
+    data class Membership(val site: String, val studentId: String, val className: String)
+
 }
