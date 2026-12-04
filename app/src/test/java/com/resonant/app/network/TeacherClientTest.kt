@@ -88,4 +88,12 @@ class TeacherClientTest {
         assertTrue(seen[0].startsWith("POST /api/student/s1/lessons/L/opened"))
         assertTrue(seen[1].contains("\"score\":2") && seen[1].contains("\"total\":3"))
     }
+
+    @Test
+    fun a_dead_address_is_a_spoken_error_not_a_crash() {
+        try { TeacherClient.lessons("http://127.0.0.1:1", "s1", 0); throw AssertionError("should fail") }
+        catch (e: TeacherClient.TeacherException) { assertTrue(e.message!!.contains("teacher site")) }
+        try { TeacherClient.lessons("", "s1", 0); throw AssertionError("should fail") }
+        catch (e: TeacherClient.TeacherException) { assertTrue(e.message!!.contains("address")) }
+    }
 }
