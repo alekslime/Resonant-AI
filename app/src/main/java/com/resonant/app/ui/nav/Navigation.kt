@@ -54,6 +54,7 @@ import com.resonant.app.ui.quiz.QuizScreen
 import com.resonant.app.ui.settings.DebugScreen
 import com.resonant.app.ui.settings.NameSetupScreen
 import com.resonant.app.ui.settings.ClassSetupScreen
+import com.resonant.app.content.TeacherLessons
 import com.resonant.app.content.TeacherSync
 import com.resonant.app.ui.settings.ServerSetupScreen
 import com.resonant.app.ui.settings.SettingsScreen
@@ -285,7 +286,7 @@ fun ResonantNavHost(startDestination: String = Routes.HOME) {
                     lastMissed = missed
                     container.activity.quizFinished()
                     scope.launch { QuizProgressStore.markCompleted(context, quiz.id, correct, total) }
-                    scope.launch { TeacherSync.reportQuiz(context, quiz.id, correct, total) }
+                    scope.launch { TeacherSync.reportQuiz(context, quiz.id, correct, total, TeacherLessons.missedIndices(quiz, missed)) }
                     navController.navigate(Routes.quizResults(correct, total)) {
                         popUpTo("quiz/$quizId") { inclusive = true }
                     }
