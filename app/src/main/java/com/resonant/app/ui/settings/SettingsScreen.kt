@@ -591,10 +591,13 @@ fun SettingsScreen(
             when (gesture) {
                 is ResonantGesture.Swipe -> if (gesture.zone == InteractionZone.CENTER) {
                     if (picking != null) {
+                        val talkBack = ActiveGesturePreset.current == GesturePreset.TALKBACK
                         when (gesture.direction) {
                             SwipeDirection.RIGHT -> movePick(+1)
                             SwipeDirection.LEFT -> movePick(-1)
-                            else -> {}
+                            // TalkBack style: swiping right or left is next or previous, so it steps the preview.
+                            SwipeDirection.UP -> if (talkBack) movePick(+1)
+                            SwipeDirection.DOWN -> if (talkBack) movePick(-1)
                         }
                     } else when (gesture.direction) {
                         SwipeDirection.UP -> if (audio.next()) { awaitingClearConfirm = false; haptics.play(HapticPattern.NEXT) }
