@@ -1,0 +1,32 @@
+package com.resonant.app.content
+
+import android.content.Context
+import com.resonant.app.network.TeacherClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * The student side of the teacher site. A student joins a class once; after that [sync] pulls the
+ * lessons the teacher approved and files each one as the person's own material (so it shows in
+ * My material, Chat can answer from it) plus a quiz in the Quizzes list. [reportOpened] and
+ * [reportQuiz] tell the teacher. Plain SharedPreferences, like the other small stores.
+ * Every function is safe to call when not joined or offline: it just does nothing.
+ */
+object TeacherSync {
+
+    /** The teacher site the app asks first. The person can change it on the Join a class screen. */
+    const val DEFAULT_SITE = "https://resonantai.netlify.app"
+
+    private const val PREFS = "resonant_teacher"
+    private const val K_SITE = "site"
+    private const val K_STUDENT = "student_id"
+    private const val K_CLASS = "class_name"
+    private const val K_LAST = "last_now"
+    private const val K_IMPORTED = "imported"      // { remoteLessonId: materialId }
+    private const val K_OPENED = "opened"          // [ remoteLessonId ] already reported
+    private const val K_PENDING = "pending_quiz"   // [ { lesson, score, total } ] not yet delivered
+    private const val OVERLAP_SECONDS = 10L
+
+}
