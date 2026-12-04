@@ -1,0 +1,28 @@
+package com.resonant.app.content
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TeacherLessonsTest {
+
+    private fun lesson(
+        quiz: JSONArray = JSONArray().put(question("Q1?", listOf("a", "b", "c", "d"), 2)),
+        lang: String = "en"
+    ) = JSONObject()
+        .put("id", "ab12cd34ef")
+        .put("title", "Photosynthesis")
+        .put("lang", lang)
+        .put("approved_at", 1000)
+        .put("sections", JSONArray(
+            (1..5).map { JSONObject().put("heading", if (it == 5) "Key takeaway" else "Part $it").put("body", "Body $it. More $it.") }
+        ))
+        .put("quiz", quiz)
+
+    private fun question(q: String, opts: List<String>, correct: Int) =
+        JSONObject().put("question", q).put("options", JSONArray(opts)).put("correct", correct)
+}
