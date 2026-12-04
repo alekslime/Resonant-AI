@@ -51,7 +51,7 @@ object LessonBrowse {
         val builtIn = inLanguage(allBuiltIn, language)
         return when (key) {
             OWN -> own.filter { !it.teacher }.map { Entry(it.id, it.title, "", own = true) }
-            TEACHER -> own.filter { it.teacher }.map { Entry(it.id, it.title, "", own = true) }
+            TEACHER -> own.filter { it.teacher }.map { Entry(it.id, TeacherLessons.withoutPrefix(it.title), "", own = true) }
             MORE -> ordered(builtIn.filter { it.grade !in Curriculum.grades })
             else -> ordered(builtIn.filter { it.grade.toString() == key && it.grade in Curriculum.grades })
         }
