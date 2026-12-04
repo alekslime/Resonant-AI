@@ -1,5 +1,6 @@
 package com.resonant.app.ui.chat
 
+import com.resonant.app.ui.components.resonantClickable
 import com.resonant.app.ui.theme.MinTouchTarget
 import com.resonant.app.ui.theme.controlBorder
 import com.resonant.app.ui.theme.ResonantOnBar
@@ -1179,7 +1180,7 @@ fun ChatScreen(
                     .background(ResonantBar)
                     .controlBorder(CircleShape)
                     .semantics { role = Role.Button; contentDescription = "Settings" }
-                    .clickable { onOpenSettings() },
+                    .resonantClickable { onOpenSettings() },
                 contentAlignment = Alignment.Center
             ) { SettingsIcon(tint = ResonantOnBar, modifier = Modifier.size(24.dp)) }
         },
@@ -1363,7 +1364,7 @@ private fun StartQuizButton(onClick: () -> Unit) {
             .clip(controlShape())
             .background(BrandInk)
             .controlBorder(controlShape())
-            .clickable(onClick = onClick)
+            .resonantClickable(onClick = onClick)
             .semantics { role = Role.Button; contentDescription = "Start quiz" },
         contentAlignment = Alignment.Center
     ) {
