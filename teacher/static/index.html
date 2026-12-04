@@ -56,13 +56,15 @@ back:"All classes",addStu:"Add a student",name:"Full name",sid:"Student ID",add:
 nlTitle:"Create a lesson",nlSub:"Upload a photo of the page, or paste the text. You review everything before students hear it.",cls:"Class",lessonLang:"Lesson language",photo:"Photo or .txt file",or:"Or paste text",gen:"Generate draft",generating:"Reading and writing the lesson…",
 rvTitle:"Review the draft",rvSub:"Edit anything. Students get nothing until you approve.",lesson:"Lesson text",quiz:"Quiz",correct:"Correct answer",simplify:"Make simpler",save:"Save draft",approve:"Approve and notify",
 approved:"Approved. Students will hear: New lesson from your teacher.",saved:"Draft saved",draft:"Draft",published:"Published",opened:"Opened",quizDone:"Finished quiz",of:"of",
-edit:"Edit",key:"Teacher key",login:"Sign in",wrongKey:"Wrong key",noDraft:"No draft open. Create a lesson first.",lessonTitle:"Lesson title",aiNote:"Note",pick:"Choose a class first"},
+edit:"Edit",key:"Teacher key",login:"Sign in",wrongKey:"Wrong key",noDraft:"No draft open. Create a lesson first.",lessonTitle:"Lesson title",aiNote:"Note",pick:"Choose a class first",
+mostMissed:"Most missed question",gotWrong:"got it wrong",del:"Delete draft",confirmDel:"Delete this draft? This cannot be undone.",deleted:"Draft deleted"},
 sq:{classes:"Klasat",newl:"Mësim i ri",title:"Klasat e tua",sub:"Nxënësit bashkohen me kod, ose i shton ti me emër ose ID.",newClass:"Klasë e re",className:"Emri i klasës",code:"Kodi i bashkimit",students:"Nxënësit",lessons:"Mësimet",
 back:"Të gjitha klasat",addStu:"Shto një nxënës",name:"Emri i plotë",sid:"ID e nxënësit",add:"Shto",byCode:"u bashkua me kod",byTeacher:"shtuar nga ti",nonePub:"Ende pa mësime.",
 nlTitle:"Krijo një mësim",nlSub:"Ngarko një foto të faqes, ose ngjit tekstin. Ti rishikon gjithçka para se nxënësit ta dëgjojnë.",cls:"Klasa",lessonLang:"Gjuha e mësimit",photo:"Foto ose skedar .txt",or:"Ose ngjit tekstin",gen:"Gjenero draftin",generating:"Po lexoj dhe po shkruaj mësimin…",
 rvTitle:"Rishiko draftin",rvSub:"Ndrysho çdo gjë. Nxënësit nuk marrin asgjë pa miratimin tënd.",lesson:"Teksti i mësimit",quiz:"Kuizi",correct:"Përgjigjja e saktë",simplify:"Bëje më të thjeshtë",save:"Ruaj draftin",approve:"Mirato dhe njofto",
 approved:"U miratua. Nxënësit do të dëgjojnë: Mësim i ri nga mësuesi.",saved:"Drafti u ruajt",draft:"Draft",published:"Publikuar",opened:"E hapën",quizDone:"E mbaruan kuizin",of:"nga",
-edit:"Ndrysho",key:"Çelësi i mësuesit",login:"Hyr",wrongKey:"Çelës i gabuar",noDraft:"Asnjë draft i hapur. Krijo fillimisht një mësim.",lessonTitle:"Titulli i mësimit",aiNote:"Shënim",pick:"Zgjidh fillimisht një klasë"}
+edit:"Ndrysho",key:"Çelësi i mësuesit",login:"Hyr",wrongKey:"Çelës i gabuar",noDraft:"Asnjë draft i hapur. Krijo fillimisht një mësim.",lessonTitle:"Titulli i mësimit",aiNote:"Shënim",pick:"Zgjidh fillimisht një klasë",
+mostMissed:"Pyetja ku gabuan më shumë",gotWrong:"gabuan",del:"Fshi draftin",confirmDel:"Ta fshij këtë draft? Nuk mund të rikthehet.",deleted:"Drafti u fshi"}
 };
 var L=localStorage.getItem("lang")||"en",KEY=sessionStorage.getItem("key")||"",view="classes",cid=null,draft=null,busy=false,poller=null,classesCache=[];
 function t(k){return T[L][k]||k}
