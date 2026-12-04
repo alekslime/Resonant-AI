@@ -93,6 +93,21 @@ object TeacherSync {
         }
     }
 
+    /** The teacher sees who opened a lesson. Quiet on any failure; the next open tries again. */
+    suspend fun reportOpened(c: Context, materialId: String) = withContext(Dispatchers.IO) {
+        synchronized(lock) {
+            val m = membership(c) ?: return@synchronized
+            val imported = readMap(sp(c).getString(K_IMPORTED, null))
+            val remote = imported.keys().asSequence().firstOrNull { imported.optString(it) == materialId } ?: return@synchronized
+            val done = readArray(sp(c).getString(K_OPENED, null))
+            if ((0 until done.length()).any { done.optString(it) == remote }) return@synchronized
+            try {
+                TeacherClient.opened(m.site, m.studentId, remote)
+                sp(c).edit().putString(K_OPENED, done.put(remote).toString()).apply()
+            } catch (e: Exception) { /* try again next time */ }
+        }
+    }
+
     private fun flushPending(c: Context, m: Membership) {
         val pending = readArray(sp(c).getString(K_PENDING, null))
         if (pending.length() == 0) return
