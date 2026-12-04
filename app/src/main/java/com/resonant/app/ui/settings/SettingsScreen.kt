@@ -357,6 +357,7 @@ fun SettingsScreen(
             }
             REPLAY_TUTORIAL -> onReplayTutorial()
             YOUR_NAME -> onOpenName()
+            JOIN_CLASS -> onOpenClass()
             ADD_MATERIAL -> {
                 haptics.play(HapticPattern.SELECT)
                 audio.announce("Choose a text, Markdown, PDF or picture file.")
