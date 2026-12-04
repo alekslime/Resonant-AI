@@ -1,5 +1,6 @@
 package com.resonant.app.ui.profile
 
+import com.resonant.app.ui.components.resonantClickable
 import com.resonant.app.ui.components.focusLift
 import com.resonant.app.ui.components.enterStagger
 import androidx.compose.animation.core.Animatable
@@ -280,7 +281,7 @@ fun ProfileScreen(
                             .clip(cardShape())
                             .background(focusColor(if (focused) BrandInk else ResonantCard))
                             .cardBorder(cardShape())
-                            .clickable {
+                            .resonantClickable {
                                 audio.jumpTo(i)
                                 // A line that only reads has been read by jumping to it; reading it twice is noise.
                                 if (row.action != null) activate(i) else haptics.play(HapticPattern.SELECT)
