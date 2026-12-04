@@ -1,6 +1,6 @@
 # Resonant roadmap (for AI agents)
 
-Read this first, keep it short, tick items off as you finish them. Last updated 2026-11-30.
+Read this first, keep it short, tick items off as you finish them. Last updated 2026-12-04.
 
 ## What this is
 Android app (Kotlin/Compose). It is built to work eyes-free: gestures, haptics, spoken
