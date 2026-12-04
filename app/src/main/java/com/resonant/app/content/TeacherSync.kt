@@ -35,4 +35,6 @@ object TeacherSync {
 
     private fun sp(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    fun site(c: Context): String = sp(c).getString(K_SITE, null)?.takeIf { it.isNotBlank() } ?: DEFAULT_SITE
+
 }
