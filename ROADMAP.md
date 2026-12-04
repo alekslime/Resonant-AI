@@ -201,6 +201,7 @@ Compile and the unit tests pass on the PC. Not checked on a phone.
 - Steps 1-9b above compile and pass the unit tests on the user's machine. They have not been checked on a phone unless the user says so.
 
 ## Known issues and gotchas
+- **Netlify deploys on every push to `main`.** `netlify.toml` has an `ignore` rule that skips the build unless `teacher`, `netlify.toml` or `package.json` changed. Do not remove it: a long commit series would otherwise be one deploy per push.
 - **Scroll-to-focus ignores Reduce motion.** `bringIntoView()` always glides. A fix would scroll with `ScrollState.scrollTo` when `ActiveMotion.reduce`; not done.
 - The press cue is not on Home or Settings rows (they carry hold and focus logic) or on the chat circles. Left out on purpose.
 - Quiz result, focus and press fades blend two colors for a moment, so contrast dips briefly. Watch for it on the phone.
