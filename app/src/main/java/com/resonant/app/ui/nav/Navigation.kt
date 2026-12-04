@@ -237,6 +237,7 @@ fun ResonantNavHost(startDestination: String = Routes.HOME) {
             // Chat answers from the own material opened last; a built-in lesson clears it.
             LaunchedEffect(lesson.id) {
                 prefs.activeMaterialId = if (LessonData.allLessons.any { it.id == lesson.id }) null else lesson.id
+                TeacherSync.reportOpened(context, lesson.id)
             }
             LessonScreen(
                 lesson = lesson,
