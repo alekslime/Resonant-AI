@@ -59,6 +59,31 @@ fun ClassSetupScreen(onDone: () -> Unit) {
         debug.setScreen("Join a class")
     }
 
+    fun join() {
+        if (busy) return
+        busy = true
+        audio.announce("Joining your class.")
+        scope.launch {
+            try {
+                val j = TeacherSync.join(context, site, code, name)
+                joined = TeacherSync.membership(context)
+                code = ""
+                haptics.play(HapticPattern.CONFIRM)
+                audio.announce("You joined ${j.className.ifBlank { "your class" }}. Lessons from your teacher will appear in My material, and quizzes in Quizzes.")
+                val fresh = TeacherSync.sync(context)
+                if (fresh.isNotEmpty()) audio.announce(TeacherLessons.announcement(fresh))
+            } catch (e: TeacherClient.TeacherException) {
+                haptics.play(HapticPattern.ERROR)
+                audio.announce(e.message ?: "Could not join the class.")
+            } catch (e: Exception) {
+                haptics.play(HapticPattern.ERROR)
+                audio.announce("Could not join the class.")
+            } finally {
+                busy = false
+            }
+        }
+    }
+
     ResonantScaffold(
         title = "Join a class",
         subtitle = joined?.let { "In ${it.className.ifBlank { "a class" }}" } ?: "Use the code from your teacher",
@@ -85,7 +110,7 @@ fun ClassSetupScreen(onDone: () -> Unit) {
                 onValueChange = { name = it.take(40) },
                 label = "Your name",
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions.Default
+                keyboardActions = KeyboardActions(onDone = { join() })
             )
             Spacer(Modifier.height(12.dp))
             ResonantTextField(
@@ -95,7 +120,7 @@ fun ClassSetupScreen(onDone: () -> Unit) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done)
             )
             Spacer(Modifier.height(20.dp))
-            ResonantButton(text = if (joined == null) "Join class" else "Join another class", enabled = !busy, onClick = { })
+            ResonantButton(text = if (joined == null) "Join class" else "Join another class", enabled = !busy, onClick = { join() })
         }
     }
 }
