@@ -1,5 +1,6 @@
 package com.resonant.app.ui.quiz
 
+import com.resonant.app.ui.components.resonantClickable
 import com.resonant.app.ui.components.focusLift
 import com.resonant.app.ui.components.enterStagger
 import com.resonant.app.ui.components.focusColor
@@ -279,7 +280,7 @@ private fun QuizCard(
             .clip(cardShape())
             .background(focusColor(if (focused) BrandInk else ResonantCard))
             .cardBorder(cardShape())
-            .clickable(interactionSource = pressSource, indication = LocalIndication.current, onClick = onClick)
+            .resonantClickable(interactionSource = pressSource, indication = LocalIndication.current, onClick = onClick)
             .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 32.dp)
             // Progress/status/category aren't drawn (Figma), but stay in the spoken description.
             .semantics {
