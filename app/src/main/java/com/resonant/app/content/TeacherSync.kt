@@ -130,7 +130,8 @@ object TeacherSync {
         for (i in 0 until pending.length()) {
             val o = pending.optJSONObject(i) ?: continue
             try {
-                TeacherClient.quiz(m.site, m.studentId, o.getString("lesson"), o.getInt("score"), o.getInt("total"))
+                val missed = o.optJSONArray("missed")?.let { a -> (0 until a.length()).map { a.optInt(it) } } ?: emptyList()
+                TeacherClient.quiz(m.site, m.studentId, o.getString("lesson"), o.getInt("score"), o.getInt("total"), missed)
             } catch (e: Exception) {
                 left.put(o)
             }
