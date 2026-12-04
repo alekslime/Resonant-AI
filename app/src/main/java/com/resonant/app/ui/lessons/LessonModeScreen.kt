@@ -1,5 +1,6 @@
 package com.resonant.app.ui.lessons
 
+import com.resonant.app.ui.components.resonantClickable
 import com.resonant.app.ui.theme.CappedTextScale
 import com.resonant.app.ui.components.focusLift
 import com.resonant.app.ui.components.enterStagger
@@ -146,7 +147,7 @@ private fun LessonModeContent(onPick: (auto: Boolean) -> Unit, onBack: () -> Uni
                                 .clip(cardShape())
                                 .background(focusColor(if (i == index) BrandInk else ResonantCard))
                                 .cardBorder(cardShape())
-                                .clickable(interactionSource = pressSource, indication = LocalIndication.current) { audio.jumpTo(i); pick(i) }
+                                .resonantClickable(interactionSource = pressSource, indication = LocalIndication.current) { audio.jumpTo(i); pick(i) }
                                 .semantics {
                                     contentDescription = m.spoken + if (i == index) " Focused." else ""
                                 },
