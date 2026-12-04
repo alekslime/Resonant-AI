@@ -67,6 +67,23 @@ class LessonBrowseTest {
     }
 
     @Test
+    fun teacher_lessons_get_their_own_group_first_and_leave_my_material() {
+        val mixed = listOf(LessonBrowse.Own("m1", "notes"), LessonBrowse.Own("m2", "Geography", teacher = true))
+        val groups = LessonBrowse.groups(builtIn, mixed)
+        assertEquals(listOf("teacher", "7", "8", "9", "more", "own"), groups.map { it.key })
+        assertEquals("From your teacher. 1 lesson.", groups.first().spoken)
+        assertEquals(listOf("m2"), LessonBrowse.entries(LessonBrowse.TEACHER, builtIn, mixed).map { it.id })
+        assertEquals(listOf("m1"), LessonBrowse.entries(LessonBrowse.OWN, builtIn, mixed).map { it.id })
+        assertEquals("From your teacher", LessonBrowse.label("teacher"))
+    }
+
+    @Test
+    fun there_is_no_teacher_group_without_teacher_lessons() {
+        assertTrue(LessonBrowse.groups(builtIn, own).none { it.key == LessonBrowse.TEACHER })
+        assertTrue(LessonBrowse.entries(LessonBrowse.TEACHER, builtIn, own).isEmpty())
+    }
+
+    @Test
     fun an_unknown_group_is_empty() {
         assertTrue(LessonBrowse.entries("6", builtIn, own).isEmpty())
         assertTrue(LessonBrowse.entries("nope", builtIn, own).isEmpty())

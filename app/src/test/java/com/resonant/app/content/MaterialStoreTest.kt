@@ -67,6 +67,14 @@ class MaterialStoreTest {
     }
 
     @Test
+    fun the_teacher_flag_is_kept_and_defaults_to_off() {
+        val s = store()
+        s.add("a.md", "# A\nOne.", 1000)
+        s.add("b.md", "# B\nTwo.", 2000, "sq", true)
+        assertEquals(listOf(false, true), store().list().map { it.teacher })
+    }
+
+    @Test
     fun text_with_nothing_readable_is_refused_and_not_saved() {
         val s = store()
         assertNull(s.add("empty.txt", "  \n\n ", 1000))

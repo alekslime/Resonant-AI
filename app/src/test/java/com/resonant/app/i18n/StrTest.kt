@@ -77,11 +77,12 @@ class StrTest {
         assertEquals("2 items", UiNames.groupSummary(UiLanguage.EN, own))
         assertEquals("Materialet e mia", UiNames.groupLabel(UiLanguage.SQ, LessonBrowse.OWN))
         assertEquals("Mësime të tjera", UiNames.groupLabel(UiLanguage.SQ, LessonBrowse.MORE))
+        assertEquals("Nga mësuesi", UiNames.groupLabel(UiLanguage.SQ, LessonBrowse.TEACHER))
     }
 
     @Test
     fun the_english_group_texts_match_the_ones_in_lesson_browse() {
-        val groups = LessonBrowse.groups(LessonData.allLessons, listOf(LessonBrowse.Own("a", "b")))
+        val groups = LessonBrowse.groups(LessonData.allLessons, listOf(LessonBrowse.Own("a", "b"), LessonBrowse.Own("t", "u", teacher = true)))
         for (g in groups) {
             assertEquals(g.key, g.label, UiNames.groupLabel(UiLanguage.EN, g.key))
             assertEquals(g.key, g.summary, UiNames.groupSummary(UiLanguage.EN, g))
