@@ -82,7 +82,7 @@ object TeacherSync {
             for (json in batch.lessons) {
                 val r = TeacherLessons.parse(json) ?: continue
                 if (imported.has(r.id)) continue
-                val entry = store.add(TeacherLessons.fileName(r), TeacherLessons.materialText(r), language = r.language) ?: continue
+                val entry = store.add(TeacherLessons.fileName(r), TeacherLessons.materialText(r), language = r.language, teacher = true) ?: continue
                 TeacherLessons.quiz(r)?.let { GeneratedQuizStore.add(c, it) }
                 imported.put(r.id, entry.id)
                 fresh += r
