@@ -148,3 +148,11 @@ it, and watch which students opened it. Students use the Android app, not the we
   and a note saying why.
 - Env vars are set in Netlify, never in git: TEACHER_KEY (the teacher password) and
   GEMINI_API_KEY. The class code (6 digits) is the only secret on the student side.
+
+- Content rules kept: 5 sections, last one "Key takeaway" (Albanian: "Ideja kryesore"),
+  short sentences, numbers as words, nothing reaches students before the teacher
+  approves, an approved lesson cannot be edited. Teacher page is in Albanian and English.
+- netlify.toml has an ignore rule: a push that only changes app/ does not deploy. Keep it.
+- Tested: 4 Node tests of the API logic (in-memory store, fake AI). NOT tested: a real
+  Gemini lesson, a photo upload, approve and the live counters on the deployed site, the
+  background function and Blobs. Signing in on the deployed site works (2026-12-04).
