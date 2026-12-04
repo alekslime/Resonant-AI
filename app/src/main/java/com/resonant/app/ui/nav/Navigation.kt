@@ -374,6 +374,7 @@ fun ResonantNavHost(startDestination: String = Routes.HOME) {
                 onOpenDebug = { navController.navigate(Routes.DEBUG) },
                 onReplayTutorial = { navController.navigate(Routes.ONBOARDING) },
                 onOpenName = { navController.navigate(Routes.NAME_SETUP) },
+                onOpenClass = { navController.navigate(Routes.CLASS_SETUP) },
                 onBack = goBack
             )
         }
