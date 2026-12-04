@@ -107,7 +107,7 @@ private const val ON_PHONE_AI = "On-phone AI"
 private const val CLEAR_HISTORY = "Clear chat history"
 private const val DEBUG_MODE = "Debug Mode"
 
-private val settingsItems = listOf(LANGUAGE, REPLAY_TUTORIAL, YOUR_NAME, ADD_MATERIAL, SOUND_CUES, COLOR_THEME, FONT, TEXT_SIZE, TEXT_SPACING, REDUCE_MOTION, VOICE_ENGINE, LIVE_VOICE, LIVE_SPEED, LIVE_MIC, OFFLINE_VOICE_MODEL, ON_PHONE_AI, CLEAR_HISTORY, DEBUG_MODE)
+private val settingsItems = listOf(LANGUAGE, REPLAY_TUTORIAL, YOUR_NAME, JOIN_CLASS, ADD_MATERIAL, SOUND_CUES, COLOR_THEME, FONT, TEXT_SIZE, TEXT_SPACING, REDUCE_MOTION, VOICE_ENGINE, LIVE_VOICE, LIVE_SPEED, LIVE_MIC, OFFLINE_VOICE_MODEL, ON_PHONE_AI, CLEAR_HISTORY, DEBUG_MODE)
 
 /** What is shown and spoken for an item. The toggle/state carries its own text, never a guess. */
 private fun liveVoiceLabel(id: String) = ResonantPrefs.LIVE_VOICES.firstOrNull { it.id == id }?.label ?: id
