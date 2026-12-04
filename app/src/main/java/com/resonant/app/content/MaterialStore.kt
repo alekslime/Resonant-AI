@@ -17,7 +17,9 @@ class MaterialStore(private val dir: File) {
         val id: String,
         val title: String,
         val fileName: String,
-        val addedAt: Long
+        val addedAt: Long,
+        /** "en" or "sq" when the source said which (a teacher lesson). Blank means follow the app language. */
+        val language: String = ""
     )
 
     private val indexFile get() = File(dir, "index.json")
@@ -31,7 +33,7 @@ class MaterialStore(private val dir: File) {
                 val o = array.optJSONObject(i) ?: return@mapNotNull null
                 val id = o.optString("id")
                 if (id.isEmpty() || !File(dir, "$id.txt").exists()) return@mapNotNull null
-                Entry(id, o.optString("title"), o.optString("fileName"), o.optLong("addedAt"))
+                Entry(id, o.optString("title"), o.optString("fileName"), o.optLong("addedAt"), o.optString("language"))
             }
         } catch (e: Exception) {
             emptyList()
@@ -39,14 +41,14 @@ class MaterialStore(private val dir: File) {
     }
 
     /** Saves the material. Null when the text has nothing readable in it or it cannot be written. */
-    fun add(fileName: String, text: String, now: Long = System.currentTimeMillis()): Entry? {
+    fun add(fileName: String, text: String, now: Long = System.currentTimeMillis(), language: String = ""): Entry? {
         val title = MaterialParser.titleFromFileName(fileName)
         val entries = list()
         var stamp = now
         while (entries.any { it.id == "m$stamp" }) stamp++
         val id = "m$stamp"
         if (MaterialParser.parse(id, title, text) == null) return null
-        val entry = Entry(id, title, fileName, now)
+        val entry = Entry(id, title, fileName, now, language)
         return try {
             dir.mkdirs()
             File(dir, "$id.txt").writeText(text)
@@ -63,6 +65,7 @@ class MaterialStore(private val dir: File) {
         val entry = list().firstOrNull { it.id == id } ?: return null
         return try {
             MaterialParser.parse(entry.id, entry.title, File(dir, "${entry.id}.txt").readText())
+                ?.let { if (entry.language.isBlank()) it else it.copy(language = entry.language) }
         } catch (e: Exception) {
             null
         }
@@ -92,6 +95,7 @@ class MaterialStore(private val dir: File) {
                     .put("title", it.title)
                     .put("fileName", it.fileName)
                     .put("addedAt", it.addedAt)
+                    .put("language", it.language)
             )
         }
         indexFile.writeText(array.toString())
