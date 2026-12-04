@@ -273,6 +273,7 @@ fun ResonantNavHost(startDestination: String = Routes.HOME) {
                     lastMissed = missed
                     container.activity.quizFinished()
                     scope.launch { QuizProgressStore.markCompleted(context, quiz.id, correct, total) }
+                    scope.launch { TeacherSync.reportQuiz(context, quiz.id, correct, total) }
                     navController.navigate(Routes.quizResults(correct, total)) {
                         popUpTo("quiz/$quizId") { inclusive = true }
                     }
