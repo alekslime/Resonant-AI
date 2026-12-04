@@ -1,5 +1,6 @@
 package com.resonant.app.ui.lessons
 
+import com.resonant.app.ui.components.resonantClickable
 import com.resonant.app.ui.components.focusLift
 import com.resonant.app.ui.components.enterStagger
 import com.resonant.app.ui.components.focusColor
@@ -312,7 +313,7 @@ internal fun LessonCard(
             .clip(cardShape())
             .background(focusColor(if (focused) BrandInk else CardBackground))
             .cardBorder(cardShape())
-            .clickable(interactionSource = pressSource, indication = LocalIndication.current, onClick = onClick)
+            .resonantClickable(interactionSource = pressSource, indication = LocalIndication.current, onClick = onClick)
             .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp)
             .semantics {
                 contentDescription = (if (subtitle != null) "$title, $subtitle" else title) + if (focused) tr(Str.FOCUSED_SUFFIX) else ""
