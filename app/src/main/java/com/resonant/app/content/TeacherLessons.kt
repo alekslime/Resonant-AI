@@ -105,4 +105,15 @@ object TeacherLessons {
         )
     }
 
+    /** What is spoken when new lessons arrive. */
+    fun announcement(fresh: List<Remote>): String {
+        val first = fresh.first()
+        val sq = first.language == "sq"
+        return when {
+            fresh.size == 1 && sq -> "Mësim i ri nga mësuesi: ${first.title}. Gjendet te Materiali im."
+            fresh.size == 1 -> "New lesson from your teacher: ${first.title}. Find it in My material."
+            sq -> "${fresh.size} mësime të reja nga mësuesi. Gjenden te Materiali im."
+            else -> "${fresh.size} new lessons from your teacher. Find them in My material."
+        }
+    }
 }
