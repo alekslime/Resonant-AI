@@ -50,6 +50,7 @@ import com.resonant.app.ui.quiz.QuizResultsScreen
 import com.resonant.app.ui.quiz.QuizScreen
 import com.resonant.app.ui.settings.DebugScreen
 import com.resonant.app.ui.settings.NameSetupScreen
+import com.resonant.app.ui.settings.ClassSetupScreen
 import com.resonant.app.ui.settings.ServerSetupScreen
 import com.resonant.app.ui.settings.SettingsScreen
 import com.resonant.app.ui.theme.ActiveMotion
