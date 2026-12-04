@@ -1,0 +1,15 @@
+package com.resonant.app.content
+
+import org.json.JSONObject
+
+/**
+ * Lessons a teacher approved on the teacher site, turned into things the app already knows how to
+ * read aloud: a Markdown text for [MaterialStore] (headings become sections) and a [QuizSet] for
+ * [GeneratedQuizStore]. Pure Kotlin apart from org.json, tested on the JVM.
+ */
+object TeacherLessons {
+
+    /** Teacher quizzes get this prefix on their id, so the app knows which results to report. */
+    const val QUIZ_PREFIX = "t_"
+
+}
