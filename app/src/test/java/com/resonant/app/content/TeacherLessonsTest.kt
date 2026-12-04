@@ -25,4 +25,13 @@ class TeacherLessonsTest {
 
     private fun question(q: String, opts: List<String>, correct: Int) =
         JSONObject().put("question", q).put("options", JSONArray(opts)).put("correct", correct)
+
+    @Test
+    fun parses_a_lesson() {
+        val r = TeacherLessons.parse(lesson())!!
+        assertEquals("ab12cd34ef", r.id)
+        assertEquals("en", r.language)
+        assertEquals(5, r.sections.size)
+        assertEquals(1, r.questions.size)
+    }
 }
