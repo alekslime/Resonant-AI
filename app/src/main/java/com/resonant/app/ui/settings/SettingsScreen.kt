@@ -119,10 +119,19 @@ private fun liveVoiceLabel(id: String) = ResonantPrefs.LIVE_VOICES.firstOrNull {
 /** Rows you can hold and swipe through, with the screen showing each option as a preview. */
 private val previewable = listOf(COLOR_THEME, FONT, TEXT_SIZE, TEXT_SPACING)
 
-private const val SETTINGS_HINT =
-    "Swipe down with two fingers for the next item, tap the middle to choose, hold the middle on a theme, font, text size or spacing row to preview it, or hold three fingers to hear where you are."
-private const val PREVIEW_HINT =
-    "Swipe left or right to preview, tap the middle to keep, or hold the right edge to cancel."
+private fun settingsHint(): String =
+    if (ActiveGesturePreset.current == GesturePreset.TALKBACK) {
+        "Swipe right for the next item, tap twice to choose, hold the middle on a theme, font, text size or spacing row to preview it, or hold three fingers to hear where you are."
+    } else {
+        "Swipe down with two fingers for the next item, tap the middle to choose, hold the middle on a theme, font, text size or spacing row to preview it, or hold three fingers to hear where you are."
+    }
+
+private fun previewHint(): String =
+    if (ActiveGesturePreset.current == GesturePreset.TALKBACK) {
+        "Swipe right or left to preview, tap twice to keep, or hold the right edge to cancel."
+    } else {
+        "Swipe left or right to preview, tap the middle to keep, or hold the right edge to cancel."
+    }
 
 /** [start] is what was in use when the preview opened, so cancelling can put it back. */
 private data class Pick(val item: String, val start: Int, val index: Int)
@@ -586,7 +595,7 @@ fun SettingsScreen(
         GestureSurface(
             twoFingerSwipe = true,
             ignoreChildTaps = true,
-            hint = if (picking != null) PREVIEW_HINT else SETTINGS_HINT,
+            hint = if (picking != null) previewHint() else settingsHint(),
             onGesture = { gesture ->
             when (gesture) {
                 is ResonantGesture.Swipe -> if (gesture.zone == InteractionZone.CENTER) {
