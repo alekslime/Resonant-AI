@@ -63,6 +63,21 @@ object TeacherSync {
         synchronized(lock) { sp(c).edit().remove(K_STUDENT).remove(K_CLASS).remove(K_LAST).apply() }
     }
 
+    private fun flushPending(c: Context, m: Membership) {
+        val pending = readArray(sp(c).getString(K_PENDING, null))
+        if (pending.length() == 0) return
+        val left = JSONArray()
+        for (i in 0 until pending.length()) {
+            val o = pending.optJSONObject(i) ?: continue
+            try {
+                TeacherClient.quiz(m.site, m.studentId, o.getString("lesson"), o.getInt("score"), o.getInt("total"))
+            } catch (e: Exception) {
+                left.put(o)
+            }
+        }
+        sp(c).edit().putString(K_PENDING, left.toString()).apply()
+    }
+
     private fun readMap(s: String?) = try { JSONObject(s ?: "{}") } catch (e: Exception) { JSONObject() }
     private fun readArray(s: String?) = try { JSONArray(s ?: "[]") } catch (e: Exception) { JSONArray() }
 }
