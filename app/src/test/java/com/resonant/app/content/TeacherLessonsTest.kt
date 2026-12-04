@@ -83,4 +83,14 @@ class TeacherLessonsTest {
         assertEquals("Nga mësuesi: Photosynthesis", TeacherLessons.title(TeacherLessons.parse(lesson(lang = "sq"))!!))
         assertEquals("From your teacher: Photosynthesis.md", TeacherLessons.fileName(TeacherLessons.parse(lesson())!!))
     }
+
+    @Test
+    fun quiz_keeps_the_right_answer() {
+        val q = TeacherLessons.quiz(TeacherLessons.parse(lesson())!!)!!
+        assertEquals("t_ab12cd34ef", q.id)
+        assertEquals(4, q.questions[0].options.size)
+        assertEquals(2, q.questions[0].correctIndex)
+        assertEquals('C', q.questions[0].options[2].letter)
+        assertTrue(q.questions[0].explanation.contains("C: c"))
+    }
 }
