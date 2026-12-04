@@ -78,4 +78,7 @@ object TeacherLessons {
 
     fun quizId(remoteId: String) = QUIZ_PREFIX + remoteId
 
+    fun remoteIdOf(quizId: String): String? =
+        if (quizId.startsWith(QUIZ_PREFIX) && quizId.length > QUIZ_PREFIX.length) quizId.removePrefix(QUIZ_PREFIX) else null
+
 }
