@@ -34,4 +34,12 @@ class TeacherLessonsTest {
         assertEquals(5, r.sections.size)
         assertEquals(1, r.questions.size)
     }
+
+    @Test
+    fun rejects_a_lesson_without_an_id_or_text() {
+        assertNull(TeacherLessons.parse(lesson().put("id", "")))
+        assertNull(TeacherLessons.parse(lesson().put("id", "../x")))
+        assertNull(TeacherLessons.parse(lesson().put("sections", JSONArray())))
+        assertNull(TeacherLessons.parse(JSONObject()))
+    }
 }
