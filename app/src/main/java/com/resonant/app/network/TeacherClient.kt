@@ -36,6 +36,13 @@ object TeacherClient {
         return Joined(r.getString("student_id"), r.optString("class_name"))
     }
 
+    fun lessons(site: String, studentId: String, after: Long): Batch {
+        val r = call("GET", site, "/api/student/$studentId/lessons?after=$after", null)
+        val arr = r.optJSONArray("lessons")
+        val list = if (arr == null) emptyList() else (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+        return Batch(r.optLong("now"), list)
+    }
+
     private fun call(method: String, site: String, path: String, body: JSONObject?): JSONObject {
         val base = normalizeBase(site) ?: throw TeacherException("Enter the teacher site address first.")
         val conn = try {
