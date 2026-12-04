@@ -235,6 +235,7 @@ fun SettingsScreen(
     onOpenDebug: () -> Unit,
     onReplayTutorial: () -> Unit,
     onOpenName: () -> Unit,
+    onOpenClass: () -> Unit = {},
     onBack: () -> Unit
 ) {
     val audio = LocalAudioManager.current
