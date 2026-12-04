@@ -76,4 +76,11 @@ class TeacherLessonsTest {
         val o = lesson().put("sections", JSONArray().put(JSONObject().put("heading", "").put("body", "One.")))
         assertTrue(TeacherLessons.materialText(TeacherLessons.parse(o)!!).startsWith("# Part 1"))
     }
+
+    @Test
+    fun titles_say_who_it_is_from_in_both_languages() {
+        assertEquals("From your teacher: Photosynthesis", TeacherLessons.title(TeacherLessons.parse(lesson())!!))
+        assertEquals("Nga mësuesi: Photosynthesis", TeacherLessons.title(TeacherLessons.parse(lesson(lang = "sq"))!!))
+        assertEquals("From your teacher: Photosynthesis.md", TeacherLessons.fileName(TeacherLessons.parse(lesson())!!))
+    }
 }
