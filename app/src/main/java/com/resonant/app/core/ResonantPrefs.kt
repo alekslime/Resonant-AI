@@ -65,6 +65,11 @@ class ResonantPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_REDUCE_MOTION, false)
         set(value) = prefs.edit().putBoolean(KEY_REDUCE_MOTION, value).apply()
 
+    /** Id of the gesture preset (see GesturePresets). Null means the original Resonant grammar. */
+    var gesturePreset: String?
+        get() = prefs.getString(KEY_GESTURE_PRESET, null)
+        set(value) = putOrRemove(KEY_GESTURE_PRESET, value)
+
     /** Id of the chosen interface language (see UiLanguage). Null means English. */
     var uiLanguage: String?
         get() = prefs.getString(KEY_UI_LANGUAGE, null)
@@ -168,6 +173,7 @@ class ResonantPrefs(context: Context) {
         const val KEY_COLOR_THEME = "color_theme"
         const val KEY_TEXT_SCALE = "text_scale"
         const val KEY_REDUCE_MOTION = "reduce_motion"
+        const val KEY_GESTURE_PRESET = "gesture_preset"
         const val KEY_SOUND_CUES = "sound_cues"
         const val KEY_UI_LANGUAGE = "ui_language"
         const val KEY_OLLAMA_BASE_URL = "ollama_base_url"
