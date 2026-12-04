@@ -107,12 +107,13 @@ function vClasses(){
 
 function lessonCard(l,total){
  var h='<div class="stu" style="display:block"><div class="row"><b class="grow">'+esc(l.title)+'</b><span class="tag '+(l.status==="approved"?"ok":"")+'">'+(l.status==="approved"?t("published"):t("draft"))+'</span>';
- if(l.status==="draft")h+='<button class="btn sec" data-edit="'+l.id+'">'+t("edit")+'</button>';
+ if(l.status==="draft")h+='<button class="btn sec" data-edit="'+l.id+'">'+t("edit")+'</button><button class="btn sec" data-del="'+l.id+'">'+t("del")+'</button>';
  h+='</div>';
  if(l.status==="approved"){
   var pct=function(n){return total?Math.round(100*n/total):0};
   h+='<div>'+t("opened")+': <b>'+l.opened.length+'</b> '+t("of")+' '+total+'<div class="bar"><i style="width:'+pct(l.opened.length)+'%"></i></div>'+(l.opened.length?'<span style="color:var(--mut)">'+l.opened.map(function(o){return esc(o.name)+" "+fmt(o.at)}).join(", ")+'</span>':'')+'</div>';
-  h+='<div>'+t("quizDone")+': <b>'+l.quiz.length+'</b> '+t("of")+' '+total+'<div class="bar"><i style="width:'+pct(l.quiz.length)+'%"></i></div>'+(l.quiz.length?'<span style="color:var(--mut)">'+l.quiz.map(function(q){return esc(q.name)+" "+q.score+"/"+q.of}).join(", ")+'</span>':'')+'</div>'}
+  h+='<div>'+t("quizDone")+': <b>'+l.quiz.length+'</b> '+t("of")+' '+total+'<div class="bar"><i style="width:'+pct(l.quiz.length)+'%"></i></div>'+(l.quiz.length?'<span style="color:var(--mut)">'+l.quiz.map(function(q){return esc(q.name)+" "+q.score+"/"+q.of}).join(", ")+'</span>':'')+'</div>';
+  if(l.most_missed)h+='<div style="margin-top:8px">'+t("mostMissed")+': <b>'+esc(l.most_missed.question)+'</b><br><span style="color:var(--mut)"><b>'+l.most_missed.count+'</b> '+t("of")+' '+l.most_missed.of+' '+t("gotWrong")+'</span></div>'}
  return h+'</div>'}
 
 function vClass(){
@@ -130,6 +131,7 @@ function refresh(){if(view!=="class")return;api("/classes/"+cid).then(paint).cat
 function paint(d){
  if(!$("les"))return;
  $("les").innerHTML=d.lessons.length?d.lessons.map(function(l){return lessonCard(l,d.students.length)}).join(""):'<p style="color:var(--mut)">'+t("nonePub")+'</p>';
+ $("les").querySelectorAll("[data-del]").forEach(function(b){b.onclick=function(){if(!confirm(t("confirmDel")))return;api("/lessons/"+b.dataset.del,{method:"DELETE"}).then(function(){toast(t("deleted"));refresh()}).catch(fail)}});
  $("les").querySelectorAll("[data-edit]").forEach(function(b){b.onclick=function(){api("/lessons/"+b.dataset.edit).then(function(l){draft=l;go("review")}).catch(fail)}});
  $("sc").textContent=d.students.length;
  $("stu").innerHTML=d.students.map(function(s){return '<div class="stu"><span>'+esc(s.name||"—")+(s.number?' <span style="color:var(--mut)">#'+esc(s.number)+'</span>':'')+'</span><span style="color:var(--mut)">'+(s.how==="code"?t("byCode"):t("byTeacher"))+'</span></div>'}).join("")}
