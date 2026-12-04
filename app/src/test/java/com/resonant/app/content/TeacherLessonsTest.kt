@@ -125,4 +125,14 @@ class TeacherLessonsTest {
         assertNull(TeacherLessons.remoteIdOf("q_binary_search"))
         assertNull(TeacherLessons.remoteIdOf("t_"))
     }
+
+    @Test
+    fun announcement_is_spoken_in_the_lessons_language() {
+        val en = TeacherLessons.parse(lesson())!!
+        val sq = TeacherLessons.parse(lesson(lang = "sq"))!!
+        assertTrue(TeacherLessons.announcement(listOf(en)).startsWith("New lesson from your teacher: Photosynthesis"))
+        assertTrue(TeacherLessons.announcement(listOf(sq)).startsWith("Mësim i ri nga mësuesi"))
+        assertTrue(TeacherLessons.announcement(listOf(en, en)).startsWith("2 new lessons"))
+        assertNotNull(TeacherLessons.announcement(listOf(sq, sq)))
+    }
 }
