@@ -16,4 +16,6 @@ object TeacherClient {
 
     class TeacherException(message: String) : Exception(message)
 
+    data class Joined(val studentId: String, val className: String)
+
 }
