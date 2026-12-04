@@ -192,15 +192,19 @@ private val talkBackLessons: List<GestureLesson> = listOf(
 private fun lessonsFor(preset: GesturePreset): List<GestureLesson> =
     if (preset == GesturePreset.TALKBACK) talkBackLessons else classicLessons
 
+/** The gesture that finishes the practice area, in words: the one that means "continue". */
+private fun exitSwipeWord(preset: GesturePreset): String =
+    if (preset == GesturePreset.TALKBACK) "down" else "right"
+
 private const val INTRO =
     "Now the gestures. Resonant is used entirely by touch and sound — there is nothing you need to see. " +
         "I will teach you ten gestures, one at a time. Try each one and I will confirm it. " +
         "Then you can practise freely. To skip the lessons, press and hold the left edge of the screen."
 
-private const val SANDBOX_INTRO =
+private fun sandboxIntro(exitWord: String) =
     "That's all ten. Now you can practise. Nothing you do here changes anything. " +
         "Try any gesture and I will tell you what it means. " +
-        "When you are ready, swipe right twice to start. To leave right away, press and hold the left edge."
+        "When you are ready, swipe $exitWord twice to start. To leave right away, press and hold the left edge."
 
 @Composable
 fun OnboardingScreen(onFinished: () -> Unit) {
@@ -210,6 +214,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
     // Read here so the steps follow the gesture style chosen in Settings; shadows the classic list.
     val preset = ActiveGesturePreset.current
     val lessons = remember(preset) { lessonsFor(preset) }
+    val exitWord = exitSwipeWord(preset)
     var step by remember { mutableIntStateOf(-1) }   // -1 = intro still playing
     var misses by remember { mutableIntStateOf(0) }
     var completing by remember { mutableStateOf(false) }
@@ -275,7 +280,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
         // quietTick only moves once something has finished being said, so the wait starts from silence.
         if (!sandbox || leaving || quietTick == 0) return@LaunchedEffect
         delay(20_000)
-        audio.announce("Still practising? Try any gesture, or swipe right twice to start.")
+        audio.announce("Still practising? Try any gesture, or swipe $exitWord twice to start.")
     }
 
     fun showAnswer(answer: GestureExplanation) {
@@ -297,13 +302,13 @@ fun OnboardingScreen(onFinished: () -> Unit) {
         answer.haptic?.let { haptics.play(it) }
         sandboxLast = answer
         exitArmed = swipedRight
-        audio.announce(if (swipedRight) answer.spoken + " Swipe right again to start." else answer.spoken) { quietTick += 1 }
+        audio.announce(if (swipedRight) answer.spoken + " Swipe $exitWord again to start." else answer.spoken) { quietTick += 1 }
     }
 
     fun advance() {
         val next = step + 1
         if (next >= lessons.size) {
-            startSandbox(SANDBOX_INTRO)
+            startSandbox(sandboxIntro(exitWord))
         } else {
             haptics.play(HapticPattern.CONFIRM)
             promptSettled = false
@@ -403,7 +408,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     } else {
                         // The practice area is part of the first launch, so skipping the
                         // lessons lands there instead of on Home.
-                        startSandbox("Skipping the lessons. " + SANDBOX_INTRO)
+                        startSandbox("Skipping the lessons. " + sandboxIntro(exitWord))
                     }
                     return@GestureSurface
                 }
@@ -486,7 +491,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                                 .fillMaxWidth()
                                 .semantics {
                                     contentDescription = current?.spoken
-                                        ?: if (sandbox) (sandboxLast?.spoken ?: SANDBOX_INTRO) else INTRO
+                                        ?: if (sandbox) (sandboxLast?.spoken ?: sandboxIntro(exitWord)) else INTRO
                                 }
                         )
                     }
@@ -498,7 +503,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     )
                     Spacer(Modifier.height(24.dp))
                     Text(
-                        text = if (sandbox) "Swipe right twice to start" else "Hold the left edge to skip the lessons",
+                        text = if (sandbox) "Swipe $exitWord twice to start" else "Hold the left edge to skip the lessons",
                         style = TextStyle(fontFamily = MetropolisBlack, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, textAlign = TextAlign.Center),
                         color = BrandInk.copy(alpha = 0.7f),
                         modifier = Modifier.padding(bottom = 8.dp)
