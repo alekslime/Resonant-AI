@@ -132,3 +132,49 @@ test("photo goes through blobs; photo-only with a dead AI fails clearly; bad inp
   const g3 = (await garbage.call("POST", "/generate", { form: fd({ class_id: c3.id, text: "One. Two." }) })).body;
   assert.equal((await garbage.call("GET", `/jobs/${g3.job_id}`)).body.lesson.ai, false);
 });
+
+test("most missed question: counted from the missed lists, bad numbers ignored, old results left out", async () => {
+  const { call } = setup(ok());
+  const cl = (await call("POST", "/classes", { json: { name: "7A" } })).body;
+  const ids = [];
+  for (const name of ["A", "B", "C", "D"]) ids.push((await call("POST", "/join", { key: null, json: { code: cl.code, name } })).body.student_id);
+  const g = (await call("POST", "/generate", { form: fd({ class_id: cl.id, lang: "en", text: "Plants make food." }) })).body;
+  const les = (await call("GET", `/jobs/${g.job_id}`)).body.lesson;
+  await call("POST", `/lessons/${les.id}/approve`);
+  const stats = async () => (await call("GET", `/classes/${cl.id}`)).body.lessons.find((l) => l.id === les.id);
+  const send = (i, json) => call("POST", `/student/${ids[i]}/lessons/${les.id}/quiz`, { key: null, json });
+
+  assert.equal((await stats()).most_missed, null); // nobody has finished
+
+  await send(0, { score: 3, total: 3 });                     // old app: score only
+  assert.equal((await stats()).most_missed, null);
+
+  await send(1, { score: 1, total: 3, missed: [2, 1] });
+  await send(2, { score: 2, total: 3, missed: [2, 2, 9, -1, "x"] }); // repeats and nonsense dropped
+  await send(3, { score: 2, total: 3, missed: [1] });
+  const mm = (await stats()).most_missed;
+  assert.deepEqual(mm, { index: 1, question: "Q1?", count: 2, of: 3 }); // 1 and 2 tie on two; the earlier wins
+
+  await send(3, { score: 3, total: 3, missed: [] });          // a retake replaces the first try
+  assert.deepEqual((await stats()).most_missed, { index: 2, question: "Q2?", count: 2, of: 3 });
+
+  await send(1, { score: 3, total: 3, missed: [] });
+  await send(2, { score: 3, total: 3, missed: [] });
+  assert.equal((await stats()).most_missed, null);           // everyone got everything right
+});
+
+test("a draft can be deleted; an approved lesson cannot", async () => {
+  const { call } = setup(ok());
+  const cl = (await call("POST", "/classes", { json: { name: "7A" } })).body;
+  const mk = async () => {
+    const g = (await call("POST", "/generate", { form: fd({ class_id: cl.id, lang: "en", text: "Plants make food." }) })).body;
+    return (await call("GET", `/jobs/${g.job_id}`)).body.lesson;
+  };
+  const d = await mk(), a = await mk();
+  await call("POST", `/lessons/${a.id}/approve`);
+  assert.equal((await call("DELETE", `/lessons/${d.id}`)).status, 200);
+  assert.equal((await call("GET", `/lessons/${d.id}`)).status, 404);
+  assert.equal((await call("DELETE", `/lessons/${a.id}`)).status, 409);
+  assert.equal((await call("GET", `/lessons/${a.id}`)).status, 200);
+  assert.equal((await call("DELETE", `/lessons/nope`)).status, 404);
+});
