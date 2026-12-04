@@ -27,14 +27,25 @@ export function makeHandler({ store, trigger, teacherKey }) {
   }
 
   async function lessonStats(l, studs) {
-    const opened = [], quiz = [];
+    const opened = [], quiz = [], missed = [];
     await Promise.all(studs.map(async (s) => {
       const [o, r] = await Promise.all([store.get(`opened/${l.id}/${s.id}`), store.get(`results/${l.id}/${s.id}`)]);
       const name = s.name || s.number;
       if (o) opened.push({ name, at: o.at });
-      if (r) quiz.push({ name, score: r.score, of: r.total });
+      if (r) { quiz.push({ name, score: r.score, of: r.total }); if (Array.isArray(r.missed)) missed.push(r.missed); }
     }));
-    return { id: l.id, title: l.title, status: l.status, created: l.created, approved_at: l.approved_at || null, total: studs.length, opened, quiz };
+    return { id: l.id, title: l.title, status: l.status, created: l.created, approved_at: l.approved_at || null, total: studs.length, opened, quiz, most_missed: mostMissed(l, missed) };
+  }
+
+  // The question most students got wrong. Only results that carry the missed list count, so an
+  // older app that sends just a score is left out. A tie goes to the earlier question.
+  function mostMissed(l, lists) {
+    if (!lists.length) return null;
+    const counts = new Map();
+    for (const list of lists) for (const i of list) counts.set(i, (counts.get(i) || 0) + 1);
+    let best = null;
+    for (const [i, n] of counts) if (l.quiz[i] && (!best || n > best.count || (n === best.count && i < best.index))) best = { index: i, count: n };
+    return best && { index: best.index, question: l.quiz[best.index].question, count: best.count, of: lists.length };
   }
 
   async function mustLesson(id) {
@@ -198,7 +209,12 @@ export function makeHandler({ store, trigger, teacherKey }) {
       const s = await mustStudent(m[1]), l = await mustLesson(m[2]);
       if (l.class_id !== s.class_id || l.status !== "approved") throw new HttpError(403, "Not your lesson");
       const b = await body(req);
-      await store.set(`results/${l.id}/${s.id}`, { score: Number(b.score) || 0, total: Number(b.total) || 0, at: now() });
+      const result = { score: Number(b.score) || 0, total: Number(b.total) || 0, at: now() };
+      if (Array.isArray(b.missed)) {
+        // 0-based question numbers, kept only when they point at a real question; no repeats.
+        result.missed = [...new Set(b.missed.filter((i) => Number.isInteger(i) && i >= 0 && i < l.quiz.length))];
+      }
+      await store.set(`results/${l.id}/${s.id}`, result);
       return { ok: true };
     }],
   ];
