@@ -19,7 +19,9 @@ class MaterialStore(private val dir: File) {
         val fileName: String,
         val addedAt: Long,
         /** "en" or "sq" when the source said which (a teacher lesson). Blank means follow the app language. */
-        val language: String = ""
+        val language: String = "",
+        /** True for a lesson filed by TeacherSync: the Lessons screen shows it under From your teacher. */
+        val teacher: Boolean = false
     )
 
     private val indexFile get() = File(dir, "index.json")
@@ -33,7 +35,7 @@ class MaterialStore(private val dir: File) {
                 val o = array.optJSONObject(i) ?: return@mapNotNull null
                 val id = o.optString("id")
                 if (id.isEmpty() || !File(dir, "$id.txt").exists()) return@mapNotNull null
-                Entry(id, o.optString("title"), o.optString("fileName"), o.optLong("addedAt"), o.optString("language"))
+                Entry(id, o.optString("title"), o.optString("fileName"), o.optLong("addedAt"), o.optString("language"), o.optBoolean("teacher"))
             }
         } catch (e: Exception) {
             emptyList()
@@ -41,14 +43,14 @@ class MaterialStore(private val dir: File) {
     }
 
     /** Saves the material. Null when the text has nothing readable in it or it cannot be written. */
-    fun add(fileName: String, text: String, now: Long = System.currentTimeMillis(), language: String = ""): Entry? {
+    fun add(fileName: String, text: String, now: Long = System.currentTimeMillis(), language: String = "", teacher: Boolean = false): Entry? {
         val title = MaterialParser.titleFromFileName(fileName)
         val entries = list()
         var stamp = now
         while (entries.any { it.id == "m$stamp" }) stamp++
         val id = "m$stamp"
         if (MaterialParser.parse(id, title, text) == null) return null
-        val entry = Entry(id, title, fileName, now, language)
+        val entry = Entry(id, title, fileName, now, language, teacher)
         return try {
             dir.mkdirs()
             File(dir, "$id.txt").writeText(text)
@@ -96,6 +98,7 @@ class MaterialStore(private val dir: File) {
                     .put("fileName", it.fileName)
                     .put("addedAt", it.addedAt)
                     .put("language", it.language)
+                    .put("teacher", it.teacher)
             )
         }
         indexFile.writeText(array.toString())
