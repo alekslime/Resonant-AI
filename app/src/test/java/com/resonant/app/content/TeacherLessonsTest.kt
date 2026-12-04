@@ -70,4 +70,10 @@ class TeacherLessonsTest {
         assertEquals(1, parsed.sections.size)
         assertEquals("Big", parsed.sections[0].title)
     }
+
+    @Test
+    fun a_blank_heading_becomes_part_n() {
+        val o = lesson().put("sections", JSONArray().put(JSONObject().put("heading", "").put("body", "One.")))
+        assertTrue(TeacherLessons.materialText(TeacherLessons.parse(o)!!).startsWith("# Part 1"))
+    }
 }
