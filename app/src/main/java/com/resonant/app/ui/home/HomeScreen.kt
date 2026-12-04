@@ -35,6 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.*
 import com.resonant.app.content.SemanticUnit
+import com.resonant.app.content.TeacherLessons
+import com.resonant.app.content.TeacherSync
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 import com.resonant.app.core.LocalAudioManager
