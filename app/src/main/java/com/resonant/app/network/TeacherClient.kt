@@ -1,5 +1,6 @@
 package com.resonant.app.network
 
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -47,8 +48,12 @@ object TeacherClient {
         call("POST", site, "/api/student/$studentId/lessons/$lessonId/opened", JSONObject())
     }
 
-    fun quiz(site: String, studentId: String, lessonId: String, score: Int, total: Int) {
-        call("POST", site, "/api/student/$studentId/lessons/$lessonId/quiz", JSONObject().put("score", score).put("total", total))
+    /** [missed] are the 0-based numbers of the questions answered wrongly; the teacher page shows the most missed. */
+    fun quiz(site: String, studentId: String, lessonId: String, score: Int, total: Int, missed: List<Int> = emptyList()) {
+        call(
+            "POST", site, "/api/student/$studentId/lessons/$lessonId/quiz",
+            JSONObject().put("score", score).put("total", total).put("missed", JSONArray(missed))
+        )
     }
 
     private fun call(method: String, site: String, path: String, body: JSONObject?): JSONObject {
