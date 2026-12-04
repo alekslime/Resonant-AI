@@ -71,7 +71,7 @@ fun ResonantButton(
             .background(if (filled) ResonantButton else ResonantCard)
             .then(if (filled) Modifier.controlBorder(controlShape()) else Modifier.cardBorder(controlShape()))
             .semantics { role = Role.Button }
-            .clickable(interactionSource = pressSource, indication = LocalIndication.current, enabled = enabled) { onClick() }
+            .resonantClickable(interactionSource = pressSource, indication = LocalIndication.current, enabled = enabled) { onClick() }
             .padding(horizontal = 20.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center
     ) {
