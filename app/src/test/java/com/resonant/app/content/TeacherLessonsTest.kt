@@ -113,4 +113,9 @@ class TeacherLessonsTest {
         val r = TeacherLessons.parse(lesson(quiz))!!
         assertEquals(listOf("Fine?"), r.questions.map { it.prompt })
     }
+
+    @Test
+    fun no_questions_means_no_quiz() {
+        assertNull(TeacherLessons.quiz(TeacherLessons.parse(lesson(JSONArray()))!!))
+    }
 }
