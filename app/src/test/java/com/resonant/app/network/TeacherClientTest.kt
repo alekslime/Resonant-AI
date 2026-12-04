@@ -32,4 +32,11 @@ class TeacherClientTest {
 
     @After
     fun stop() { server?.stop(0) }
+
+    @Test
+    fun addresses_are_tidied() {
+        assertEquals("https://a.netlify.app", TeacherClient.normalizeBase(" a.netlify.app/ "))
+        assertEquals("http://10.0.0.2:8788", TeacherClient.normalizeBase("http://10.0.0.2:8788/"))
+        assertNull(TeacherClient.normalizeBase("   "))
+    }
 }
