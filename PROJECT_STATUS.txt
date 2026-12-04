@@ -132,3 +132,19 @@ State on 2026-11-28:
 - Gives step-by-step commands (PowerShell on Windows, repo at C:\Users\aleks\Resonant-AI).
 - Be honest about what was tested vs not (the sandbox cannot reach LiveKit, Gemini, Groq or
   edge-tts, so all provider code is untested against real services until the user runs it).
+
+----------------------------------------------------------------------
+8. TEACHER SITE (added 2026-12-03)
+----------------------------------------------------------------------
+Teachers upload a photo or text, review and edit an AI-written lesson and quiz, approve
+it, and watch which students opened it. Students use the Android app, not the web.
+- Hosted on Netlify (project resonantai), free, no card. Repo: netlify.toml, package.json,
+  teacher/static/index.html (teacher page), teacher/static/student.html (test page only),
+  teacher/netlify/functions/api.mjs and ai-background.mjs, teacher/netlify/lib/*.mjs,
+  teacher/test/api.test.mjs.
+- Storage is Netlify Blobs. The AI is Gemini over REST (GEMINI_API_KEY, optional
+  GEMINI_MODEL), run as a background function; the page polls /api/jobs/<id>. With no key
+  or a failed call the teacher gets a plain draft (text split into 5 parts, empty quiz)
+  and a note saying why.
+- Env vars are set in Netlify, never in git: TEACHER_KEY (the teacher password) and
+  GEMINI_API_KEY. The class code (6 digits) is the only secret on the student side.
