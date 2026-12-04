@@ -25,4 +25,14 @@ object TeacherLessons {
         val questions: List<Question>
     )
 
+    /** Blank options are dropped and the right answer follows its option. Null if fewer than two are left. */
+    private fun question(prompt: String, options: org.json.JSONArray?, correct: Int): Question? {
+        if (prompt.isBlank() || options == null) return null
+        val all = (0 until options.length()).map { options.optString(it).trim() }
+        if (correct !in all.indices || all[correct].isEmpty()) return null
+        val kept = all.filter { it.isNotEmpty() }
+        if (kept.size < 2) return null
+        return Question(prompt.trim(), kept, all.take(correct).count { it.isNotEmpty() })
+    }
+
 }
