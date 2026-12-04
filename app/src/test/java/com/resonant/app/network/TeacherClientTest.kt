@@ -76,4 +76,16 @@ class TeacherClientTest {
         assertEquals(listOf("a", "b"), b.lessons.map { it.getString("id") })
         assertEquals("GET /api/student/s1/lessons?after=42", seen.single())
     }
+
+    @Test
+    fun opened_and_quiz_post_to_the_right_places() {
+        val site = serve(
+            "/api/student/s1/lessons/L/opened" to (200 to """{"ok":true}"""),
+            "/api/student/s1/lessons/L/quiz" to (200 to """{"ok":true}""")
+        )
+        TeacherClient.opened(site, "s1", "L")
+        TeacherClient.quiz(site, "s1", "L", 2, 3)
+        assertTrue(seen[0].startsWith("POST /api/student/s1/lessons/L/opened"))
+        assertTrue(seen[1].contains("\"score\":2") && seen[1].contains("\"total\":3"))
+    }
 }
