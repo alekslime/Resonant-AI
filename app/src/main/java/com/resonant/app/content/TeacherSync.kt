@@ -43,4 +43,6 @@ object TeacherSync {
         return Membership(site(c), id, p.getString(K_CLASS, "").orEmpty())
     }
 
+    private fun readMap(s: String?) = try { JSONObject(s ?: "{}") } catch (e: Exception) { JSONObject() }
+    private fun readArray(s: String?) = try { JSONArray(s ?: "[]") } catch (e: Exception) { JSONArray() }
 }
