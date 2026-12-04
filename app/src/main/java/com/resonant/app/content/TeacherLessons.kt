@@ -66,4 +66,7 @@ object TeacherLessons {
     /** The name the lesson gets in the Lessons list. */
     fun title(r: Remote) = prefix(r.language) + r.title
 
+    /** File name handed to [MaterialStore.add], which turns it into the list title. */
+    fun fileName(r: Remote) = title(r).replace(Regex("""[/\\]"""), " ") + ".md"
+
 }
