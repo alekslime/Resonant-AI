@@ -81,4 +81,28 @@ object TeacherLessons {
     fun remoteIdOf(quizId: String): String? =
         if (quizId.startsWith(QUIZ_PREFIX) && quizId.length > QUIZ_PREFIX.length) quizId.removePrefix(QUIZ_PREFIX) else null
 
+    /** Null when the teacher wrote no usable questions. */
+    fun quiz(r: Remote): QuizSet? {
+        if (r.questions.isEmpty()) return null
+        val id = quizId(r.id)
+        return QuizSet(
+            id = id,
+            title = title(r),
+            category = if (r.language == "sq") "Nga mësuesi" else "From your teacher",
+            questions = r.questions.mapIndexed { i, q ->
+                val qid = "${id}_q${i + 1}"
+                val letter = 'A' + q.correct
+                QuizQuestion(
+                    id = qid,
+                    prompt = SemanticUnit("${qid}_p", q.prompt),
+                    options = q.options.mapIndexed { k, text -> QuizOption('A' + k, text) },
+                    correctIndex = q.correct,
+                    explanation = if (r.language == "sq") "Përgjigjja është $letter: ${q.options[q.correct]}."
+                    else "The answer is $letter: ${q.options[q.correct]}."
+                )
+            },
+            language = r.language
+        )
+    }
+
 }
