@@ -18,4 +18,7 @@ object TeacherClient {
 
     data class Joined(val studentId: String, val className: String)
 
+    /** [now] is the server's clock; ask for `after = now` next time to get only newer lessons. */
+    data class Batch(val now: Long, val lessons: List<JSONObject>)
+
 }
