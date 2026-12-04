@@ -61,4 +61,6 @@ object TeacherLessons {
         return Question(prompt.trim(), kept, all.take(correct).count { it.isNotEmpty() })
     }
 
+    private fun prefix(language: String) = if (language == "sq") "Nga mësuesi: " else "From your teacher: "
+
 }
