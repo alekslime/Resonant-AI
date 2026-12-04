@@ -33,6 +33,7 @@ enum class Str(val en: String, val sq: String) {
     GRADE("Grade %s", "Klasa %s"),
     MORE_LESSONS("More lessons", "Mësime të tjera"),
     MY_MATERIAL("My material", "Materialet e mia"),
+    FROM_YOUR_TEACHER("From your teacher", "Nga mësuesi"),
     COUNT_LESSON_ONE("1 lesson", "1 mësim"),
     COUNT_LESSON_MANY("%s lessons", "%s mësime"),
     COUNT_SUBJECT_ONE("1 subject", "1 lëndë"),

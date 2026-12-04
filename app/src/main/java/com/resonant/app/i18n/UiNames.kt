@@ -20,6 +20,7 @@ object UiNames {
 
     fun groupLabel(language: UiLanguage, key: String): String = when (key) {
         LessonBrowse.OWN -> Str.MY_MATERIAL.text(language)
+        LessonBrowse.TEACHER -> Str.FROM_YOUR_TEACHER.text(language)
         LessonBrowse.MORE -> Str.MORE_LESSONS.text(language)
         else -> if (key.toIntOrNull() != null) Str.GRADE.format(language, key) else Str.LESSONS.text(language)
     }

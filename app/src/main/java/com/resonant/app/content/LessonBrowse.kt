@@ -10,8 +10,9 @@ object LessonBrowse {
 
     const val MORE = "more"
     const val OWN = "own"
+    const val TEACHER = "teacher"
 
-    data class Own(val id: String, val title: String)
+    data class Own(val id: String, val title: String, val teacher: Boolean = false)
 
     data class Group(val key: String, val label: String, val lessons: Int, val subjects: Int) {
 
@@ -33,20 +34,24 @@ object LessonBrowse {
     fun groups(allBuiltIn: List<Lesson>, own: List<Own>, language: String? = null): List<Group> {
         val builtIn = inLanguage(allBuiltIn, language)
         val result = mutableListOf<Group>()
+        val fromTeacher = own.filter { it.teacher }
+        val mine = own.filter { !it.teacher }
+        if (fromTeacher.isNotEmpty()) result += Group(TEACHER, "From your teacher", fromTeacher.size, 0)
         for (grade in Curriculum.grades) {
             val lessons = builtIn.filter { it.grade == grade }
             if (lessons.isNotEmpty()) result += Group(grade.toString(), "Grade $grade", lessons.size, subjectCount(lessons))
         }
         val more = builtIn.filter { it.grade !in Curriculum.grades }
         if (more.isNotEmpty()) result += Group(MORE, "More lessons", more.size, subjectCount(more))
-        if (own.isNotEmpty()) result += Group(OWN, "My material", own.size, 0)
+        if (mine.isNotEmpty()) result += Group(OWN, "My material", mine.size, 0)
         return result
     }
 
     fun entries(key: String, allBuiltIn: List<Lesson>, own: List<Own>, language: String? = null): List<Entry> {
         val builtIn = inLanguage(allBuiltIn, language)
         return when (key) {
-            OWN -> own.map { Entry(it.id, it.title, "", own = true) }
+            OWN -> own.filter { !it.teacher }.map { Entry(it.id, it.title, "", own = true) }
+            TEACHER -> own.filter { it.teacher }.map { Entry(it.id, it.title, "", own = true) }
             MORE -> ordered(builtIn.filter { it.grade !in Curriculum.grades })
             else -> ordered(builtIn.filter { it.grade.toString() == key && it.grade in Curriculum.grades })
         }
@@ -57,6 +62,7 @@ object LessonBrowse {
 
     fun label(key: String): String = when (key) {
         OWN -> "My material"
+        TEACHER -> "From your teacher"
         MORE -> "More lessons"
         else -> if (key.toIntOrNull() in Curriculum.grades) "Grade $key" else "Lessons"
     }
