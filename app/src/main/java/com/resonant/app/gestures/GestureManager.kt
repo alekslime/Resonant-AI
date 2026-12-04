@@ -9,6 +9,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.unit.dp
 import com.resonant.app.ui.theme.EdgeZoneWidth
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * RESONANT GESTURE GRAMMAR
@@ -20,6 +24,11 @@ import com.resonant.app.ui.theme.EdgeZoneWidth
  *              four fingers dragged left = rewind (5 s per step, applied on release)
  *
  * No double-tap in CENTER. No hold on LEFT EDGE.
+ *
+ * That is the RESONANT preset. The TALKBACK preset (see GesturePreset and GestureMapper) changes
+ * only which finger movement gives which meaning: swipe right/left = next/previous, swipe
+ * down/up = continue/back, tap = hear the current item, double tap = select, two-finger tap =
+ * pause/resume. Screens never see the difference; they still receive the same meanings.
  * Right edge tap is a dead zone (no accidental triggers).
  *
  * TIMING: holds are decided by a real timeout, not by waiting for the next
@@ -34,6 +43,11 @@ import com.resonant.app.ui.theme.EdgeZoneWidth
 private const val LONG_PRESS_MS = 500L
 private const val DOUBLE_TAP_MAX_INTERVAL_MS = 300L
 private const val TAP_MAX_DURATION_MS = 300L
+
+// TALKBACK preset only: a tap in the middle waits this long for a second tap before it counts as a
+// single tap ("hear the current item"). Longer than the edge double-tap so a slower double tap
+// still counts, which matters for people with less steady hands.
+private const val CENTER_DOUBLE_TAP_MS = 400L
 
 // Deliberate, chosen by feel on-device: a finger moving DOWN the screen is
 // SwipeDirection.UP, which every screen treats as "next" (the finger follows the
@@ -64,6 +78,8 @@ fun Modifier.resonantGestureDetector(
     onRewind: ((steps: Int, release: Boolean) -> Unit)? = null,
     onGesture: (ResonantGesture) -> Unit
 ): Modifier = this.pointerInput(twoFingerSwipe, ignoreChildTaps, onPinch != null, onRewind != null) {
+  coroutineScope {
+    val scope = this
 
     // Two-finger mode reads touches before the content under them, so a second finger can
     // take the gesture away from a list that has started to scroll under the first one.
@@ -76,8 +92,11 @@ fun Modifier.resonantGestureDetector(
 
     var lastTapUpTimeMs = 0L
     var lastTapZone: InteractionZone? = null
+    // TALKBACK preset: the single tap in the middle that is waiting to see if a second tap follows.
+    var pendingRead: Job? = null
 
     awaitEachGesture {
+        val preset = ActiveGesturePreset.current
         val firstEvent = awaitPointerEvent(PointerEventPass.Initial)
         val firstDown = firstEvent.changes.first { it.pressed }
         val downTimeMs = firstDown.uptimeMillis
@@ -235,6 +254,15 @@ fun Modifier.resonantGestureDetector(
         val durationMs = SystemClock.uptimeMillis() - downTimeMs
         val moved = GestureClassifier.hasMoved(totalDrag.x, totalDrag.y)
 
+        // Anything but a plain one-finger tap means the middle tap that was waiting is not going to
+        // become a double tap, and must not speak over what the person did instead.
+        val plainTap = maxPointerCount == 1 && !moved && durationMs <= TAP_MAX_DURATION_MS &&
+            !longPressFired && !holdModeActive && !pinching && !scrubArmed
+        if (!plainTap) {
+            pendingRead?.cancel()
+            pendingRead = null
+        }
+
         when {
             // A right-edge hold that never actually stepped the speed (the user
             // pressed and held still, without dragging past the step threshold)
@@ -271,14 +299,26 @@ fun Modifier.resonantGestureDetector(
                 }
             }
 
+            // Two fingers, down briefly, hardly moved. Only the TALKBACK preset listens for it.
+            GestureMapper.isTwoFingerTap(preset, maxPointerCount, durationMs, moved, TAP_MAX_DURATION_MS) -> {
+                onGesture(ResonantGesture.Tap(InteractionZone.LEFT_EDGE))
+            }
+
             moved -> {
-                val direction = GestureClassifier.swipeDirection(
+                // Whether a swipe is allowed depends on where the finger went (one finger keeps
+                // scrolling lists vertically); what it means depends on the preset.
+                val finger = GestureClassifier.swipeDirection(
                     totalDrag.x, totalDrag.y,
+                    invertVertical = false,
+                    invertHorizontal = false
+                )
+                val direction = GestureMapper.swipe(
+                    preset, totalDrag.x, totalDrag.y,
                     invertVertical = INVERT_VERTICAL_SWIPES,
                     invertHorizontal = INVERT_HORIZONTAL_SWIPES
                 )
                 if (GestureClassifier.isSwipe(totalDrag.x, totalDrag.y) &&
-                    GestureClassifier.swipeAllowed(twoFingerSwipe, maxPointerCount, direction)
+                    GestureClassifier.swipeAllowed(twoFingerSwipe, maxPointerCount, finger)
                 ) {
                     onGesture(ResonantGesture.Swipe(zone, direction))
                 }
@@ -293,6 +333,32 @@ fun Modifier.resonantGestureDetector(
                 if (zone == InteractionZone.RIGHT_EDGE) return@awaitEachGesture
 
                 val now = SystemClock.uptimeMillis()
+
+                // TALKBACK preset: one tap in the middle hears the current item again, two taps
+                // select it. The single tap waits a moment to see whether a second one follows.
+                if (GestureMapper.centerTapNeedsDoubleTap(preset) && zone == InteractionZone.CENTER) {
+                    if (GestureMapper.isDoubleTap(lastTapUpTimeMs, lastTapZone, now, zone, CENTER_DOUBLE_TAP_MS)) {
+                        pendingRead?.cancel()
+                        pendingRead = null
+                        lastTapUpTimeMs = 0L
+                        lastTapZone = null
+                        onGesture(ResonantGesture.Tap(zone))
+                    } else {
+                        lastTapUpTimeMs = now
+                        lastTapZone = zone
+                        pendingRead?.cancel()
+                        pendingRead = scope.launch {
+                            delay(CENTER_DOUBLE_TAP_MS)
+                            pendingRead = null
+                            lastTapUpTimeMs = 0L
+                            lastTapZone = null
+                            // The same meaning as a three-finger tap: say the current item again.
+                            onGesture(ResonantGesture.ThreeFingerTap)
+                        }
+                    }
+                    return@awaitEachGesture
+                }
+
                 // Double-tap only valid on LEFT EDGE (repeat current)
                 if (zone == InteractionZone.LEFT_EDGE &&
                     lastTapZone == InteractionZone.LEFT_EDGE &&
@@ -311,4 +377,5 @@ fun Modifier.resonantGestureDetector(
             else -> { /* unclassified — ignore */ }
         }
     }
+  }
 }
