@@ -12,4 +12,6 @@ object TeacherLessons {
     /** Teacher quizzes get this prefix on their id, so the app knows which results to report. */
     const val QUIZ_PREFIX = "t_"
 
+    data class Question(val prompt: String, val options: List<String>, val correct: Int)
+
 }
