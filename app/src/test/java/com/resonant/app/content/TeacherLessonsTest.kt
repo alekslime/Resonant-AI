@@ -42,4 +42,12 @@ class TeacherLessonsTest {
         assertNull(TeacherLessons.parse(lesson().put("sections", JSONArray())))
         assertNull(TeacherLessons.parse(JSONObject()))
     }
+
+    @Test
+    fun empty_sections_are_dropped() {
+        val o = lesson().put("sections", JSONArray()
+            .put(JSONObject().put("heading", "A").put("body", "One."))
+            .put(JSONObject().put("heading", "B").put("body", "   ")))
+        assertEquals(1, TeacherLessons.parse(o)!!.sections.size)
+    }
 }
