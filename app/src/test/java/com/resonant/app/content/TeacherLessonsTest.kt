@@ -81,7 +81,31 @@ class TeacherLessonsTest {
     fun titles_say_who_it_is_from_in_both_languages() {
         assertEquals("From your teacher: Photosynthesis", TeacherLessons.title(TeacherLessons.parse(lesson())!!))
         assertEquals("Nga mësuesi: Photosynthesis", TeacherLessons.title(TeacherLessons.parse(lesson(lang = "sq"))!!))
-        assertEquals("From your teacher: Photosynthesis.md", TeacherLessons.fileName(TeacherLessons.parse(lesson())!!))
+    }
+
+    @Test
+    fun the_lesson_name_has_no_prefix_because_the_group_already_says_it() {
+        assertEquals("Photosynthesis.md", TeacherLessons.fileName(TeacherLessons.parse(lesson())!!))
+        assertEquals("Photosynthesis.md", TeacherLessons.fileName(TeacherLessons.parse(lesson(lang = "sq"))!!))
+        assertEquals("A B.md", TeacherLessons.fileName(TeacherLessons.parse(lesson().put("title", "A/B"))!!))
+    }
+
+    @Test
+    fun a_prefix_from_an_older_filing_is_stripped_for_display() {
+        assertEquals("Photosynthesis", TeacherLessons.withoutPrefix("From your teacher: Photosynthesis"))
+        assertEquals("Photosynthesis", TeacherLessons.withoutPrefix("Nga mësuesi: Photosynthesis"))
+        assertEquals("Photosynthesis", TeacherLessons.withoutPrefix("Photosynthesis"))
+    }
+
+    @Test
+    fun missed_questions_are_reported_by_their_position_in_the_quiz() {
+        val quiz = JSONArray()
+            .put(question("Q1?", listOf("a", "b"), 0))
+            .put(question("Q2?", listOf("a", "b"), 1))
+            .put(question("Q3?", listOf("a", "b"), 0))
+        val set = TeacherLessons.quiz(TeacherLessons.parse(lesson(quiz))!!)!!
+        assertEquals(listOf(0, 2), TeacherLessons.missedIndices(set, listOf(set.questions[2], set.questions[0])))
+        assertEquals(emptyList<Int>(), TeacherLessons.missedIndices(set, emptyList()))
     }
 
     @Test
