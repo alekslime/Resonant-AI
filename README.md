@@ -442,12 +442,31 @@ Contrast of every text pairing is at least 7:1 in every theme, checked by `Theme
   <img src="docs/divider.png" width="80" alt="">
 </div>
 
+## The teacher site
+
+A small website for a teacher, in `teacher/`, deployed on Netlify (`netlify.toml` points at it). It is separate from the phone app and the PC agent, and optional: without it the app works as before.
+
+**What the teacher does.** Sign in with the teacher key, make a class (it gets a six-digit join code), then upload a photo of a textbook page or paste the text. Gemini writes a draft: five short sections for reading aloud and a three-question quiz. The teacher edits anything, can ask for simpler wording, and approves it. Nothing reaches students before that. A draft that is not wanted can be deleted; an approved lesson can no longer be edited or deleted. Without a Gemini key the site still makes a plain draft for the teacher to fill in.
+
+**What the student does.** In the app, Settings, Join a class: the code, a name and the site address. Approved lessons then arrive in the Lessons list under "From your teacher", with the quiz in Quizzes, and Home announces them out loud. The app tells the site when a lesson is opened and how a quiz went.
+
+**What the teacher sees.** On the class page, for each lesson: who opened it, who finished the quiz and with what score, and the question most students got wrong ("2 of 3 got it wrong"). The page updates every few seconds and works in English and Albanian.
+
+To run your own copy, make a Netlify site from this repo and set `TEACHER_KEY` (what the teacher signs in with). `GEMINI_API_KEY` is optional, and `GEMINI_MODEL` changes the model (default `gemini-flash-latest`). Tests are plain Node and need no key: `npm test`.
+
+Things to know: the class code is the only secret on the student side, so treat it like a password. Student names, opened times and quiz scores are stored on Netlify, and the photo or text goes to Google when Gemini is used, so the privacy note under "[Known prototype limitations](#known-prototype-limitations)" applies. The most-missed question counts each student's latest try, and only students whose app is recent enough to send it.
+
+<div align="center">
+  <img src="docs/divider.png" width="80" alt="">
+</div>
+
 ## Project layout
 
 | Path | What is in it |
 |---|---|
 | `app/` | The Android app (Kotlin, Jetpack Compose), including the whisper.cpp offline speech engine |
 | `agent/` | The PC agent for Live mode: `agent.py`, `token_server.py`, voice commands and the spoken quiz |
+| `teacher/` | The teacher site (Netlify): class page, lesson drafts, the API the app talks to. See "[The teacher site](#the-teacher-site)" |
 | `docs/` | Images used in this README, [dots.md](docs/dots.md) (the animated R), [linux.md](docs/linux.md), a sample material file |
 | `scripts/setup-linux.sh`, `dev.sh`, `dev.ps1` | One-time Linux setup and the one-command dev start |
 | `ROADMAP.md` | Working notes and the checklist of what is done and what is not |
