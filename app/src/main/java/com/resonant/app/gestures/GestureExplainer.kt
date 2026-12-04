@@ -23,7 +23,38 @@ private fun said(title: String, did: String, meaning: String, haptic: HapticPatt
  * Vertical swipes are described by where the finger went. ResonantGesture reports the
  * meaning (UP = next), so the words here are the opposite of the enum names.
  */
-fun explain(gesture: ResonantGesture): GestureExplanation? = when (gesture) {
+fun explain(
+    gesture: ResonantGesture,
+    preset: GesturePreset = ActiveGesturePreset.current
+): GestureExplanation? = if (preset == GesturePreset.TALKBACK) explainTalkBack(gesture) ?: explainClassic(gesture) else explainClassic(gesture)
+
+/**
+ * What the practice area says in the TALKBACK preset, or null for a gesture that means the same
+ * in both presets (those fall through to [explainClassic]). A single tap in the middle reaches
+ * screens as the same meaning as a three-finger tap (say it again), so one sentence covers both.
+ */
+private fun explainTalkBack(gesture: ResonantGesture): GestureExplanation? = when (gesture) {
+    is ResonantGesture.Swipe -> if (gesture.zone != InteractionZone.CENTER) null else when (gesture.direction) {
+        SwipeDirection.UP -> said("Swipe right", "swiped right", "next", HapticPattern.NEXT)
+        SwipeDirection.DOWN -> said("Swipe left", "swiped left", "previous", HapticPattern.PREVIOUS)
+        SwipeDirection.RIGHT ->
+            said("Swipe down", "swiped down", "continue. It moves to the next section, or sends in your answer", HapticPattern.SECTION_CHANGE)
+        SwipeDirection.LEFT ->
+            said("Swipe up", "swiped up", "back. It moves to the previous section", HapticPattern.BACK)
+    }
+    is ResonantGesture.Tap -> when (gesture.zone) {
+        InteractionZone.CENTER ->
+            said("Double-tap the middle", "double-tapped the middle", "select. It opens or confirms whatever you are on", HapticPattern.SELECT)
+        InteractionZone.LEFT_EDGE ->
+            said("Tap the left edge, or tap with two fingers", "tapped the left edge or tapped with two fingers", "pause or resume the speech", HapticPattern.CONFIRM)
+        InteractionZone.RIGHT_EDGE -> null
+    }
+    ResonantGesture.ThreeFingerTap ->
+        said("Tap", "tapped", "hear the current item again. Tap twice to select it", HapticPattern.CONFIRM)
+    else -> null
+}
+
+private fun explainClassic(gesture: ResonantGesture): GestureExplanation? = when (gesture) {
     is ResonantGesture.Swipe -> when {
         gesture.zone != InteractionZone.CENTER -> GestureExplanation(
             title = "Swipe on an edge",
