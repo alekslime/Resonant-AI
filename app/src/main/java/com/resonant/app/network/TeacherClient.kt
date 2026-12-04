@@ -28,6 +28,14 @@ object TeacherClient {
         return if (a.startsWith("http://") || a.startsWith("https://")) a else "https://$a"
     }
 
+    fun join(site: String, code: String, name: String): Joined {
+        val c = code.trim()
+        if (c.isEmpty()) throw TeacherException("Enter the class code first.")
+        if (name.isBlank()) throw TeacherException("Enter your name first.")
+        val r = call("POST", site, "/api/join", JSONObject().put("code", c).put("name", name.trim()))
+        return Joined(r.getString("student_id"), r.optString("class_name"))
+    }
+
     private fun call(method: String, site: String, path: String, body: JSONObject?): JSONObject {
         val base = normalizeBase(site) ?: throw TeacherException("Enter the teacher site address first.")
         val conn = try {
