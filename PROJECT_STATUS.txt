@@ -6,6 +6,7 @@ Updated 2026-12-04: sections 8 to 10 added (teacher site, Join a class on the ph
 1. GOAL AND DEADLINE
 ----------------------------------------------------------------------
 Presentation to Fondacioni Se Bashku (Albania) within about one week of 2026-11-28.
+Update 2026-12-03: the user says it is about 2 weeks away (around 2026-12-17).
 Purpose: demo the Resonant prototype, explain impact for blind and visually impaired
 students, explore a pilot/collaboration. Must feel like a credible, working product,
 not a hackathon demo.
