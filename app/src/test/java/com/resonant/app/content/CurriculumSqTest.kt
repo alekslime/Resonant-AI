@@ -14,7 +14,7 @@ class CurriculumSqTest {
 
     @Test
     fun the_albanian_content_is_part_of_the_library_and_marked_albanian() {
-        assertEquals(4, lessons.size)
+        assertEquals(5, lessons.size)
         assertTrue(LessonData.allLessons.containsAll(lessons))
         assertTrue(QuizData.allQuizSets.containsAll(quizzes))
         assertTrue(lessons.all { it.language == "sq" })
