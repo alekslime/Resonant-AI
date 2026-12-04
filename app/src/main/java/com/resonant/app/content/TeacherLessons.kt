@@ -63,11 +63,18 @@ object TeacherLessons {
 
     private fun prefix(language: String) = if (language == "sq") "Nga mësuesi: " else "From your teacher: "
 
-    /** The name the lesson gets in the Lessons list. */
+    /** The quiz title. It keeps the prefix because the Quizzes list is not grouped by teacher. */
     fun title(r: Remote) = prefix(r.language) + r.title
 
-    /** File name handed to [MaterialStore.add], which turns it into the list title. */
-    fun fileName(r: Remote) = title(r).replace(Regex("""[/\\]"""), " ") + ".md"
+    /** File name handed to [MaterialStore.add], which turns it into the list title. The Lessons list already groups these under From your teacher, so no prefix. */
+    fun fileName(r: Remote) = r.title.replace(Regex("""[/\\]"""), " ") + ".md"
+
+    /** The prefixes [title] adds, so a lesson filed before they were dropped can be shown without one. */
+    fun withoutPrefix(title: String) = title.removePrefix(prefix("en")).removePrefix(prefix("sq"))
+
+    /** Which questions of [quiz] (0-based, in order) are among the [missed] ones. What the teacher site counts. */
+    fun missedIndices(quiz: QuizSet, missed: List<QuizQuestion>): List<Int> =
+        quiz.questions.indices.filter { i -> missed.any { it.id == quiz.questions[i].id } }
 
     /** Markdown the parser reads: one heading and one body per section. */
     fun materialText(r: Remote): String =
