@@ -60,4 +60,14 @@ class TeacherLessonsTest {
         assertEquals("Part 1", parsed.sections.first().title)
         assertTrue(parsed.sections.first().units.size >= 2)
     }
+
+    @Test
+    fun a_hash_in_the_teachers_text_cannot_make_a_new_section() {
+        val o = lesson().put("sections", JSONArray()
+            .put(JSONObject().put("heading", "# Big").put("body", "# Not a heading.\nSecond line.")))
+        val r = TeacherLessons.parse(o)!!
+        val parsed = MaterialParser.parse("m1", "T", TeacherLessons.materialText(r))!!
+        assertEquals(1, parsed.sections.size)
+        assertEquals("Big", parsed.sections[0].title)
+    }
 }
