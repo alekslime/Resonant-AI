@@ -64,7 +64,9 @@ import com.resonant.app.audio.AudioManager
 import com.resonant.app.core.LocalAudioManager
 import com.resonant.app.core.LocalDebugState
 import com.resonant.app.core.LocalHapticManager
+import com.resonant.app.gestures.ActiveGesturePreset
 import com.resonant.app.gestures.GestureExplanation
+import com.resonant.app.gestures.GesturePreset
 import com.resonant.app.gestures.InteractionZone
 import com.resonant.app.gestures.ResonantGesture
 import com.resonant.app.gestures.SwipeDirection
@@ -96,7 +98,7 @@ private data class GestureLesson(
 /** Pinch and four-finger rewind do not come in as gestures, so those steps are finished by their own callbacks. */
 private enum class Tool { GESTURE, PINCH, REWIND }
 
-private val lessons = listOf(
+private val classicLessons = listOf(
     GestureLesson(
         label = "Two-finger swipe down",
         spoken = "First, moving through a menu or list. Swipe down with two fingers, anywhere in the middle of the screen, to go to the next item. One finger scrolls; two fingers move between items.",
@@ -161,6 +163,35 @@ private val lessons = listOf(
     )
 )
 
+/**
+ * The same ten steps for the TalkBack-style preset. Only the first three differ: moving through a list
+ * is a swipe right or left with one finger, and opening something is a double tap, as in TalkBack.
+ * The rest (edges, rewind, speed, pinch, three-finger hold) are Resonant's own and are the same in both.
+ */
+private val talkBackLessons: List<GestureLesson> = listOf(
+    GestureLesson(
+        label = "Swipe right",
+        spoken = "First, moving through a menu or list. Swipe right with one finger, anywhere in the middle of the screen, to go to the next item. This is the same as in TalkBack.",
+        hint = "Swipe right in the middle of the screen.",
+        matches = { it is ResonantGesture.Swipe && it.zone == InteractionZone.CENTER && it.direction == SwipeDirection.UP }
+    ),
+    GestureLesson(
+        label = "Swipe left",
+        spoken = "Now the other way. Swipe left in the middle to go back to the previous item.",
+        hint = "Swipe left in the middle of the screen.",
+        matches = { it is ResonantGesture.Swipe && it.zone == InteractionZone.CENTER && it.direction == SwipeDirection.DOWN }
+    ),
+    GestureLesson(
+        label = "Double-tap the middle",
+        spoken = "To open whatever you are on, tap twice, quickly, in the middle of the screen. One tap only says the item again.",
+        hint = "Tap twice, quickly, in the middle of the screen.",
+        matches = { it is ResonantGesture.Tap && it.zone == InteractionZone.CENTER }
+    )
+) + classicLessons.drop(3)
+
+private fun lessonsFor(preset: GesturePreset): List<GestureLesson> =
+    if (preset == GesturePreset.TALKBACK) talkBackLessons else classicLessons
+
 private const val INTRO =
     "Now the gestures. Resonant is used entirely by touch and sound — there is nothing you need to see. " +
         "I will teach you ten gestures, one at a time. Try each one and I will confirm it. " +
@@ -176,6 +207,9 @@ fun OnboardingScreen(onFinished: () -> Unit) {
     val audio = LocalAudioManager.current
     val haptics = LocalHapticManager.current
     val debug = LocalDebugState.current
+    // Read here so the steps follow the gesture style chosen in Settings; shadows the classic list.
+    val preset = ActiveGesturePreset.current
+    val lessons = remember(preset) { lessonsFor(preset) }
     var step by remember { mutableIntStateOf(-1) }   // -1 = intro still playing
     var misses by remember { mutableIntStateOf(0) }
     var completing by remember { mutableStateOf(false) }
