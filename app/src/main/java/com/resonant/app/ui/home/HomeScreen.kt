@@ -119,6 +119,19 @@ private fun HomeContent(onNavigate: (String) -> Unit) {
     val haptics = LocalHapticManager.current
     val debug = LocalDebugState.current
     var index by remember { mutableIntStateOf(0) }
+    val context = LocalContext.current
+
+    // Lessons a teacher approves arrive while Home is open: felt and spoken, never only shown.
+    LaunchedEffect(Unit) {
+        while (true) {
+            val fresh = TeacherSync.sync(context)
+            if (fresh.isNotEmpty()) {
+                haptics.play(HapticPattern.CONFIRM)
+                audio.announce(TeacherLessons.announcement(fresh))
+            }
+            delay(30_000)
+        }
+    }
 
     // Single effect: setQueue must land before collection starts, or the first
     // collected value could be the pre-queue default instead of the real start.
