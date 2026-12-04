@@ -21,4 +21,11 @@ object TeacherClient {
     /** [now] is the server's clock; ask for `after = now` next time to get only newer lessons. */
     data class Batch(val now: Long, val lessons: List<JSONObject>)
 
+    /** "my-site.netlify.app/" becomes "https://my-site.netlify.app". Null when blank. */
+    internal fun normalizeBase(address: String): String? {
+        val a = address.trim().trimEnd('/')
+        if (a.isEmpty()) return null
+        return if (a.startsWith("http://") || a.startsWith("https://")) a else "https://$a"
+    }
+
 }
