@@ -76,4 +76,6 @@ object TeacherLessons {
             "# $h\n\n" + body.lines().joinToString("\n") { it.replace(Regex("""^\s*#+\s*"""), "") }
         }.joinToString("\n\n") + "\n"
 
+    fun quizId(remoteId: String) = QUIZ_PREFIX + remoteId
+
 }
