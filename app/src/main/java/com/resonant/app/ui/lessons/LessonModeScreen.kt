@@ -149,7 +149,7 @@ private fun LessonModeContent(onPick: (auto: Boolean) -> Unit, onBack: () -> Uni
                                 .cardBorder(cardShape())
                                 .resonantClickable(interactionSource = pressSource, indication = LocalIndication.current) { audio.jumpTo(i); pick(i) }
                                 .semantics {
-                                    contentDescription = m.spoken + if (i == index) " Focused." else ""
+                                    contentDescription = tr(m.spoken) + if (i == index) tr(Str.QUIZ_FOCUSED) else ""
                                 },
                             contentAlignment = Alignment.Center
                         ) {
