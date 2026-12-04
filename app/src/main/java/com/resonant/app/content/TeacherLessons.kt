@@ -25,6 +25,32 @@ object TeacherLessons {
         val questions: List<Question>
     )
 
+    /** Null when the lesson has no id or nothing to read. Bad questions are dropped, not fatal. */
+    fun parse(o: JSONObject): Remote? {
+        val id = o.optString("id")
+        if (id.isBlank() || !id.all { it.isLetterOrDigit() }) return null
+        val secs = o.optJSONArray("sections") ?: return null
+        val sections = (0 until secs.length()).mapNotNull { i ->
+            val s = secs.optJSONObject(i) ?: return@mapNotNull null
+            val body = s.optString("body").trim()
+            if (body.isEmpty()) null else s.optString("heading").trim() to body
+        }
+        if (sections.isEmpty()) return null
+        val qs = o.optJSONArray("quiz")
+        val questions = if (qs == null) emptyList() else (0 until qs.length()).mapNotNull { i ->
+            val q = qs.optJSONObject(i) ?: return@mapNotNull null
+            question(q.optString("question"), q.optJSONArray("options"), q.optInt("correct", -1))
+        }
+        return Remote(
+            id = id,
+            title = o.optString("title").trim().ifEmpty { sections.first().first.ifEmpty { "Lesson" } },
+            language = if (o.optString("lang") == "sq") "sq" else "en",
+            approvedAt = o.optLong("approved_at"),
+            sections = sections,
+            questions = questions
+        )
+    }
+
     /** Blank options are dropped and the right answer follows its option. Null if fewer than two are left. */
     private fun question(prompt: String, options: org.json.JSONArray?, correct: Int): Question? {
         if (prompt.isBlank() || options == null) return null
