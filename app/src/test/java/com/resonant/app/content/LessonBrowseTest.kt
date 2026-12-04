@@ -78,6 +78,19 @@ class LessonBrowseTest {
     }
 
     @Test
+    fun teacher_entries_drop_the_prefix_an_older_filing_gave_them() {
+        val mixed = listOf(
+            LessonBrowse.Own("m1", "From your teacher: Geography", teacher = true),
+            LessonBrowse.Own("m2", "Nga mësuesi: Gjeografia", teacher = true),
+            LessonBrowse.Own("m3", "Biology", teacher = true)
+        )
+        assertEquals(
+            listOf("Geography", "Gjeografia", "Biology"),
+            LessonBrowse.entries(LessonBrowse.TEACHER, builtIn, mixed).map { it.title }
+        )
+    }
+
+    @Test
     fun there_is_no_teacher_group_without_teacher_lessons() {
         assertTrue(LessonBrowse.groups(builtIn, own).none { it.key == LessonBrowse.TEACHER })
         assertTrue(LessonBrowse.entries(LessonBrowse.TEACHER, builtIn, own).isEmpty())
