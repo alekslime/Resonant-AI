@@ -1,37 +1,83 @@
 package com.resonant.app.network
 
-import com.sun.net.httpserver.HttpServer
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.net.InetSocketAddress
+import java.io.InputStream
+import java.net.InetAddress
+import java.net.ServerSocket
 
 class TeacherClientTest {
 
-    private var server: HttpServer? = null
-    private val seen = mutableListOf<String>()
+    private var server: ServerSocket? = null
+    private val seen = java.util.Collections.synchronizedList(mutableListOf<String>())
 
-    /** A throwaway local server: path to (status, body). Returns its address. */
-    private fun serve(vararg replies: Pair<String, Pair<Int, String>>): String {
-        val s = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        s.createContext("/") { ex ->
-            val body = ex.requestBody.readBytes().toString(Charsets.UTF_8)
-            seen += "${ex.requestMethod} ${ex.requestURI} $body".trim()
-            val (status, text) = replies.firstOrNull { ex.requestURI.path == it.first }?.second ?: (404 to """{"detail":"Not found"}""")
-            val bytes = text.toByteArray()
-            ex.sendResponseHeaders(status, bytes.size.toLong())
-            ex.responseBody.use { it.write(bytes) }
+    /** One header or request line, without its line ending. Null at the end of the stream. */
+    private fun readLine(input: InputStream): String? {
+        val sb = StringBuilder()
+        while (true) {
+            val c = input.read()
+            if (c == -1) return if (sb.isEmpty()) null else sb.toString()
+            if (c == '\n'.code) return sb.toString().trimEnd('\r')
+            sb.append(c.toChar())
         }
-        s.start()
+    }
+
+    /**
+     * A throwaway local server: path to (status, body). Returns its address.
+     * Plain sockets, because Android unit tests cannot see com.sun.net.httpserver.
+     */
+    private fun serve(vararg replies: Pair<String, Pair<Int, String>>): String {
+        val s = ServerSocket(0, 0, InetAddress.getByName("127.0.0.1"))
+        Thread {
+            while (!s.isClosed) {
+                try {
+                    s.accept().use { socket ->
+                        val input = socket.getInputStream().buffered()
+                        val requestLine = readLine(input) ?: return@use
+                        val parts = requestLine.split(" ")
+                        var length = 0
+                        while (true) {
+                            val header = readLine(input) ?: break
+                            if (header.isEmpty()) break
+                            if (header.startsWith("content-length:", ignoreCase = true)) {
+                                length = header.substringAfter(":").trim().toInt()
+                            }
+                        }
+                        val bodyBytes = ByteArray(length)
+                        var read = 0
+                        while (read < length) {
+                            val n = input.read(bodyBytes, read, length - read)
+                            if (n < 0) break
+                            read += n
+                        }
+                        seen += "${parts[0]} ${parts[1]} ${bodyBytes.toString(Charsets.UTF_8)}".trim()
+                        val path = parts[1].substringBefore("?")
+                        val (status, text) = replies.firstOrNull { path == it.first }?.second
+                            ?: (404 to """{"detail":"Not found"}""")
+                        val bytes = text.toByteArray()
+                        val out = socket.getOutputStream()
+                        out.write(
+                            ("HTTP/1.1 $status X\r\nContent-Type: application/json\r\n" +
+                                "Content-Length: ${bytes.size}\r\nConnection: close\r\n\r\n").toByteArray()
+                        )
+                        out.write(bytes)
+                        out.flush()
+                    }
+                } catch (e: Exception) {
+                    // The server was stopped, or a client hung up.
+                }
+            }
+        }.apply { isDaemon = true; start() }
         server = s
-        return "127.0.0.1:${s.address.port}".let { "http://$it" }
+        return "http://127.0.0.1:${s.localPort}"
     }
 
     @After
-    fun stop() { server?.stop(0) }
+    fun stop() { server?.close() }
 
     @Test
     fun addresses_are_tidied() {
