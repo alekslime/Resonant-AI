@@ -1,5 +1,6 @@
 package com.resonant.app.ui.home
 
+import com.resonant.app.ui.components.resonantClickable
 import com.resonant.app.ui.theme.CappedTextScale
 import com.resonant.app.ui.components.focusColor
 import com.resonant.app.ui.components.focusLift
@@ -227,7 +228,7 @@ private fun HomeContent(onNavigate: (String) -> Unit) {
                             .bringIntoViewRequester(inView)
                             .enterStagger(i)
                             .focusLift(focused, amount = 1.06f)
-                            .clickable {
+                            .resonantClickable {
                                 audio.jumpTo(i)
                                 open(i)
                             }
