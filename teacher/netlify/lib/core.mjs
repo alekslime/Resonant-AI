@@ -167,7 +167,8 @@ export function makeHandler({ store, trigger, teacherKey }) {
       return l;
     }],
     ["DELETE", /^\/lessons\/(\w+)$/, true, async (m) => {
-      await mustLesson(m[1]);
+      const l = await mustLesson(m[1]);
+      if (l.status !== "draft") throw new HttpError(409, "Only a draft can be deleted");
       await store.del("lessons/" + m[1]);
       return { ok: true };
     }],
