@@ -63,6 +63,36 @@ object TeacherSync {
         synchronized(lock) { sp(c).edit().remove(K_STUDENT).remove(K_CLASS).remove(K_LAST).apply() }
     }
 
+    /**
+     * Files any newly approved lessons. Returns the new ones (for the spoken announcement), or an
+     * empty list when not joined, offline, or nothing is new. Never throws.
+     */
+    suspend fun sync(c: Context): List<TeacherLessons.Remote> = withContext(Dispatchers.IO) {
+        synchronized(lock) {
+            val m = membership(c) ?: return@synchronized emptyList()
+            val p = sp(c)
+            val batch = try {
+                TeacherClient.lessons(m.site, m.studentId, (p.getLong(K_LAST, 0L) - OVERLAP_SECONDS).coerceAtLeast(0L))
+            } catch (e: Exception) {
+                return@synchronized emptyList()
+            }
+            val imported = readMap(p.getString(K_IMPORTED, null))
+            val store = MaterialStore.forContext(c)
+            val fresh = mutableListOf<TeacherLessons.Remote>()
+            for (json in batch.lessons) {
+                val r = TeacherLessons.parse(json) ?: continue
+                if (imported.has(r.id)) continue
+                val entry = store.add(TeacherLessons.fileName(r), TeacherLessons.materialText(r)) ?: continue
+                TeacherLessons.quiz(r)?.let { GeneratedQuizStore.add(c, it) }
+                imported.put(r.id, entry.id)
+                fresh += r
+            }
+            p.edit().putString(K_IMPORTED, imported.toString()).putLong(K_LAST, batch.now).apply()
+            flushPending(c, m)
+            fresh
+        }
+    }
+
     private fun flushPending(c: Context, m: Membership) {
         val pending = readArray(sp(c).getString(K_PENDING, null))
         if (pending.length() == 0) return
