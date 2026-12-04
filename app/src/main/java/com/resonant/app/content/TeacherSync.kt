@@ -37,4 +37,10 @@ object TeacherSync {
 
     fun site(c: Context): String = sp(c).getString(K_SITE, null)?.takeIf { it.isNotBlank() } ?: DEFAULT_SITE
 
+    fun membership(c: Context): Membership? {
+        val p = sp(c)
+        val id = p.getString(K_STUDENT, null) ?: return null
+        return Membership(site(c), id, p.getString(K_CLASS, "").orEmpty())
+    }
+
 }
