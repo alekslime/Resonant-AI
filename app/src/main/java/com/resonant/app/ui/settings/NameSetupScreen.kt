@@ -20,7 +20,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.resonant.app.ResonantApp
+import com.resonant.app.core.LocalAudioManager
 import com.resonant.app.core.LocalDebugState
+import com.resonant.app.ui.braille.BrailleInputDialog
 import com.resonant.app.ui.components.ResonantButton
 import com.resonant.app.ui.components.ResonantScaffold
 import com.resonant.app.ui.components.ResonantTextField
@@ -33,8 +35,10 @@ fun NameSetupScreen(onDone: () -> Unit) {
     val prefs = (context.applicationContext as ResonantApp).container.prefs
     val debug = LocalDebugState.current
     val colors = LocalResonantColors.current
+    val audio = LocalAudioManager.current
 
     var name by remember { mutableStateOf(prefs.userName.orEmpty()) }
+    var braille by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { debug.setScreen("Your name") }
 
     fun save() {
@@ -64,6 +68,8 @@ fun NameSetupScreen(onDone: () -> Unit) {
                 ),
                 keyboardActions = KeyboardActions(onDone = { save() })
             )
+            Spacer(Modifier.height(8.dp))
+            ResonantButton(text = "Type your name in braille", filled = false, onClick = { braille = true })
             Spacer(Modifier.height(20.dp))
             ResonantButton(text = "Save", onClick = { save() })
             Spacer(Modifier.height(12.dp))
@@ -72,6 +78,20 @@ fun NameSetupScreen(onDone: () -> Unit) {
                 filled = false,
                 onClick = { name = ""; prefs.userName = null; onDone() }
             )
+            if (braille) {
+                BrailleInputDialog(
+                    label = "First name",
+                    initial = name,
+                    maxLength = 30,
+                    digitsOnly = false,
+                    onDone = { typed ->
+                        name = typed
+                        braille = false
+                        audio.announce(if (typed.isBlank()) "No name typed." else "Name entered. Press Save to keep it.")
+                    },
+                    onCancel = { braille = false }
+                )
+            }
         }
     }
 }
