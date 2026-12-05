@@ -142,4 +142,59 @@ class ChordTrackerTest {
     fun an_up_for_a_finger_that_was_never_down_is_ignored() {
         assertNull(tracker().up(99))
     }
+
+    // The phone held sideways in both hands: 1800 x 800, fingers stacked along the short side.
+    private fun sideways(mirrored: Boolean = false) = ChordTracker(1800f, 800f, swipePx = 120f, mirrored = mirrored)
+
+    @Test
+    fun held_sideways_the_grid_still_reads_left_as_1_to_3_and_right_as_4_to_6() {
+        val t = sideways()
+        t.down(1, 300f, 100f)   // left half, top third
+        t.down(2, 1500f, 700f)  // right half, bottom third
+        t.up(1)
+        assertEquals(Event.Chord(m(1, 6)), t.up(2))
+    }
+
+    @Test
+    fun held_sideways_six_fingers_set_the_keys_like_in_portrait() {
+        val t = sideways()
+        assertNull(t.down(1, 250f, 120f)); assertNull(t.down(2, 270f, 400f)); assertNull(t.down(3, 260f, 690f))
+        assertNull(t.down(4, 1550f, 130f)); assertNull(t.down(5, 1540f, 410f))
+        assertEquals(Event.Calibrated, t.down(6, 1560f, 700f))
+        for (id in 1L..6L) t.up(id)
+        t.down(9, 1545f, 400f)  // right middle
+        assertEquals(Event.Chord(m(5)), t.up(9))
+        t.down(10, 255f, 125f); t.down(11, 255f, 695f)
+        t.up(10)
+        assertEquals(Event.Chord(m(1, 3)), t.up(11))
+    }
+
+    @Test
+    fun with_the_screen_facing_away_the_two_halves_swap() {
+        val t = sideways(mirrored = true)
+        t.down(1, 300f, 100f)   // left of the screen is the typist's right hand: dot 4
+        assertEquals(Event.Chord(m(4)), t.up(1))
+        t.down(2, 1500f, 700f)  // right of the screen is the typist's left hand: dot 3
+        assertEquals(Event.Chord(m(3)), t.up(2))
+    }
+
+    @Test
+    fun with_the_screen_facing_away_six_fingers_put_dots_1_to_3_on_the_right() {
+        val t = sideways(mirrored = true)
+        for ((i, y) in listOf(120f, 400f, 690f).withIndex()) t.down(1L + i, 260f, y)
+        for ((i, y) in listOf(130f, 410f).withIndex()) t.down(4L + i, 1550f, y)
+        assertEquals(Event.Calibrated, t.down(6, 1560f, 700f))
+        for (id in 1L..6L) t.up(id)
+        t.down(9, 1550f, 130f)  // right side, top: dot 1
+        assertEquals(Event.Chord(m(1)), t.up(9))
+        t.down(10, 260f, 690f)  // left side, bottom: dot 6
+        assertEquals(Event.Chord(m(6)), t.up(10))
+    }
+
+    @Test
+    fun swipes_do_not_depend_on_the_hold() {
+        val t = sideways(mirrored = true)
+        t.down(1, 400f, 400f); t.move(1, 800f, 410f)
+        assertEquals(Event.Swipe(Direction.RIGHT), t.up(1))
+    }
 }
