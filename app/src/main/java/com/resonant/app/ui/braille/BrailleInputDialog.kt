@@ -1,6 +1,12 @@
 package com.resonant.app.ui.braille
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -8,8 +14,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +30,8 @@ import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -35,6 +45,7 @@ import com.resonant.app.braille.BrailleTyper
 import com.resonant.app.braille.ChordTracker
 import com.resonant.app.core.LocalAudioManager
 import com.resonant.app.core.LocalHapticManager
+import com.resonant.app.core.ResonantPrefs
 import com.resonant.app.haptics.HapticPattern
 import com.resonant.app.ui.components.ResonantButton
 import com.resonant.app.ui.theme.BrandInk
@@ -47,9 +58,16 @@ private fun instructions(digitsOnly: Boolean, doneLabel: String): String =
             "Type anywhere on the screen. Swipe left to delete, up to hear what you typed, down for $doneLabel."
     } else {
         "Braille keyboard. Type with both hands anywhere on the screen. " +
+            "You can hold the phone sideways in both hands if that is easier. " +
             "To set the keys to your fingers, hold three fingers of each hand down together. " +
             "Swipe right for space, left to delete, up to hear what you typed, down for $doneLabel."
     }
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
 
 /**
  * A full-screen braille keyboard for typing a short text without finding any key. Every touch on the
@@ -58,6 +76,11 @@ private fun instructions(digitsOnly: Boolean, doneLabel: String): String =
  *
  * It needs the raw touch stream, which TalkBack keeps for itself; turn TalkBack off to use it. The
  * Done and Cancel buttons at the bottom work either way.
+ *
+ * The phone does not have to lie flat. While the keyboard is open the screen may turn to any
+ * direction, so it can be held sideways in both hands, and the app's portrait lock comes back when
+ * it closes. For a phone held with the screen facing away, the toggle at the bottom (remembered)
+ * swaps the two halves, see [ChordTracker].
  *
  * [digitsOnly] is for a class code: a to j are the digits straight away and nothing else is accepted.
  * [doneLabel] names what finishing does ("Done", "Send"): it is the button and what the swipe down is said to do.
@@ -75,16 +98,34 @@ fun BrailleInputDialog(
     val audio = LocalAudioManager.current
     val haptics = LocalHapticManager.current
     val density = LocalDensity.current
+    val context = LocalContext.current
+    val prefs = remember { ResonantPrefs(context) }
+    var screenAway by remember { mutableStateOf(prefs.brailleScreenAway) }
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     var text by remember { mutableStateOf(initial.take(maxLength)) }
     var area by remember { mutableStateOf(IntSize.Zero) }
     val typer = remember(digitsOnly) { BrailleTyper(digitsOnly) }
-    val tracker = remember(area.width, area.height) {
-        ChordTracker(area.width.toFloat(), area.height.toFloat(), swipePx = with(density) { 56.dp.toPx() })
+    // Turning the phone or flipping the hold changes where the fingers are, so the keys start again.
+    val tracker = remember(area.width, area.height, screenAway) {
+        ChordTracker(
+            area.width.toFloat(), area.height.toFloat(),
+            swipePx = with(density) { 56.dp.toPx() },
+            mirrored = screenAway
+        )
+    }
+
+    // The app is locked to portrait; the keyboard lets the phone turn so it can be held sideways.
+    DisposableEffect(Unit) {
+        val activity = context.findActivity()
+        val previous = activity?.requestedOrientation
+        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+        onDispose { if (activity != null && previous != null) activity.requestedOrientation = previous }
     }
 
     LaunchedEffect(Unit) {
-        audio.announce("$label. " + instructions(digitsOnly, doneLabel))
+        val hold = if (screenAway) " Set for holding the phone with the screen facing away from you." else ""
+        audio.announce("$label. " + instructions(digitsOnly, doneLabel) + hold)
     }
 
     fun press(p: BrailleTyper.Press) {
@@ -167,10 +208,35 @@ fun BrailleInputDialog(
                     )
                 }
             }
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-                ResonantButton(text = doneLabel, onClick = { onDone(text) })
-                Spacer(Modifier.height(8.dp))
-                ResonantButton(text = "Cancel", filled = false, onClick = onCancel)
+            val toggleLabel = if (screenAway) "Screen faces away: on" else "Screen faces away: off"
+            val toggle: () -> Unit = {
+                screenAway = !screenAway
+                prefs.brailleScreenAway = screenAway
+                haptics.play(HapticPattern.CONFIRM)
+                audio.announce(
+                    if (screenAway) "Set for holding the phone with the screen facing away from you."
+                    else "Set for holding the phone with the screen toward you."
+                )
+            }
+            if (landscape) {
+                // Short screen: one row, so the typing area keeps as much height as possible.
+                Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                    ResonantButton(text = doneLabel, onClick = { onDone(text) }, modifier = Modifier.weight(1f))
+                    Spacer(Modifier.width(8.dp))
+                    ResonantButton(text = "Cancel", filled = false, onClick = onCancel, modifier = Modifier.weight(1f))
+                    Spacer(Modifier.width(8.dp))
+                    ResonantButton(text = toggleLabel, filled = false, onClick = toggle, modifier = Modifier.weight(1f))
+                }
+            } else {
+                Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+                    ResonantButton(text = doneLabel, onClick = { onDone(text) })
+                    Spacer(Modifier.height(8.dp))
+                    Row {
+                        ResonantButton(text = "Cancel", filled = false, onClick = onCancel, modifier = Modifier.weight(1f))
+                        Spacer(Modifier.width(8.dp))
+                        ResonantButton(text = toggleLabel, filled = false, onClick = toggle, modifier = Modifier.weight(1f))
+                    }
+                }
             }
         }
     }
