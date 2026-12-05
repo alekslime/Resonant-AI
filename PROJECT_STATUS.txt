@@ -177,7 +177,8 @@ it, and watch which students opened it. Students use the Android app, not the we
   (2026-12-05): lessons have a From your teacher group, Albanian lessons use the Albanian
   voice, a notification arrives when the app is closed (WorkManager, about 15 minutes), the
   teacher page shows the most missed question and can delete a draft, and there is a braille
-  keyboard for the code and name. None of it has been built with gradlew or run on a phone.
+  keyboard for the code and name. Update 2026-12-05: `gradlew :app:testDebugUnitTest` and
+  `assembleDebug` now both pass with all of that in. None of it has been run on a phone yet.
 
 ----------------------------------------------------------------------
 10. NEXT STEPS (2026-12-04)
