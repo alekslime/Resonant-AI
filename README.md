@@ -311,6 +311,8 @@ Holds are decided by a real timeout, not by waiting for the next pointer event (
 
 **Profile.** Home → Profile shows your name in braille as the avatar (one cell per letter, shrinking to fit), then your streak, lessons and quizzes done, materials, listening time, and the theme, font and speech speed, which change in place. "How am I doing?" says it out loud. Milestones (`ui/profile/Milestones.kt`): 14 of them, such as a first lesson, a 7 day streak or ten hours of listening. The first time you reach one, Profile plays a haptic and says one short line; `MilestoneStore` remembers which ones were already announced, so each is celebrated once. The "Milestones" row says what you have reached and the next goal.
 
+**Braille keyboard.** Settings → Join a class has "Type the code in braille" and "Type your name in braille", Settings → Your name has the same button, and Chat's "Ask anything…" bar has a braille button (swipe down sends the question; it is off while the live mic is open, because the agent would hear the letters). It opens a full-screen keyboard with no keys to find: every touch anywhere counts. Fingers held down together are one braille letter (dots 1 to 3 on the left, 4 to 6 on the right), and each letter is spoken and felt as it is typed. Hold three fingers of each hand down at once and the six dots follow your fingers; before that the left half of the screen is dots 1 to 3 and the right half 4 to 6. Swipe right for a space, left to delete, up to hear what you typed, down when done. Letters are English uncontracted braille plus ç and ë, a number sign makes a to j the digits, a dot 6 sign makes a capital; the class code takes a to j as digits straight away. `braille/` holds the code and touch logic (pure Kotlin, `BrailleTyperTest`, `ChordTrackerTest`) and `ui/braille/BrailleInputDialog.kt` the screen. It needs the raw touch stream, so TalkBack has to be off.
+
 </details>
 
 <div align="center">
@@ -451,6 +453,8 @@ A small website for a teacher, in `teacher/`, deployed on Netlify (`netlify.toml
 **What the student does.** In the app, Settings, Join a class: the code, a name and the site address. Approved lessons then arrive in the Lessons list under "From your teacher", with the quiz in Quizzes, and Home announces them out loud. The app tells the site when a lesson is opened and how a quiz went.
 
 **What the teacher sees.** On the class page, for each lesson: who opened it, who finished the quiz and with what score, and the question most students got wrong ("2 of 3 got it wrong"). The page updates every few seconds and works in English and Albanian.
+
+When the app is closed, Android checks the site about every 15 minutes (its shortest repeat, and only with a network) while a class is joined, and shows a notification for a new lesson (`content/TeacherBackground.kt`, WorkManager). On Android 13 and newer the app asks for notification permission once, right after joining. While the app is open it does not notify, because Home already speaks the news.
 
 To run your own copy, make a Netlify site from this repo and set `TEACHER_KEY` (what the teacher signs in with). `GEMINI_API_KEY` is optional, and `GEMINI_MODEL` changes the model (default `gemini-flash-latest`). Tests are plain Node and need no key: `npm test`.
 
