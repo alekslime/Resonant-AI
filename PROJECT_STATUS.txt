@@ -203,12 +203,13 @@ it, and watch which students opened it. Students use the Android app, not the we
   BrailleTyper.kt, ChordTracker.kt; ui/braille/BrailleInputDialog.kt.
 - Held sideways: the screen may turn while the keyboard is open, so the phone can be held in
   both hands. "Screen faces away" (button at the bottom, remembered) swaps the two halves for a
-  phone held with the screen away from the typist.
+  phone held with the screen away from the typist. Holding all six fingers for 3 seconds after
+  the keys are set swaps the halves without sight (written without a compiler: build and run
+  the unit tests first).
 - Tests: ChordTrackerTest (17), BrailleTyperTest; the build passes. NOT tried on a phone.
-- Open: a gesture to switch "Screen faces away" without sight; an Albanian braille reader to
+- Open: an Albanian braille reader to
   confirm the dot patterns for c-cedilla and e-diaeresis (they follow French braille); no
   contractions; TalkBack must be off.
 - README now has six new graphics (docs/). Still to do on GitHub: upload docs/social-preview.png
   as the repo's social preview.
-- Next: phone test of sections 11 and 12 of PHONE_TEST.md, then the switch gesture, then
-  speaking the class code.
+- Next: phone test of sections 11 and 12 of PHONE_TEST.md, then speaking the class code.
