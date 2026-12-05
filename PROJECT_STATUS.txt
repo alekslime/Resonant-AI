@@ -171,10 +171,12 @@ it, and watch which students opened it. Students use the Android app, not the we
 - 77 small commits on main. Tested on the JVM: TeacherLessonsTest, TeacherClientTest,
   and the sync code against the real API logic on localhost, with a stand-in Android
   layer. NOT tested: gradlew build and tests, the Compose screen, anything on the phone.
-- Known limits: the code is typed on the keyboard (not eyes-free yet); Albanian teacher
-  lessons are read with the app's current voice (MaterialParser marks all material en);
-  no notification when the app is closed; lessons are not in the grade groups;
-  teacher quizzes share the 20-quiz store with Test me quizzes.
+- Known limits: the class code is typed on the keyboard or the braille keyboard (not spoken
+  yet); teacher quizzes share the 20-quiz store with Test me quizzes. Since this was written
+  (2026-12-05): lessons have a From your teacher group, Albanian lessons use the Albanian
+  voice, a notification arrives when the app is closed (WorkManager, about 15 minutes), the
+  teacher page shows the most missed question and can delete a draft, and there is a braille
+  keyboard for the code and name. None of it has been built with gradlew or run on a phone.
 
 ----------------------------------------------------------------------
 10. NEXT STEPS (2026-12-04)
@@ -183,9 +185,7 @@ it, and watch which students opened it. Students use the Android app, not the we
 2. Teacher site run on Netlify: create a class, generate a lesson, edit, approve.
 3. Phone run: join, hear the announcement, open the lesson, ask Chat, take the quiz,
    check the counters on the class page.
-4. Build, in order: voice entry for the class code; a "From your teacher" group in
-   Lessons; Albanian speech for Albanian teacher lessons; optional push when the app is
-   closed; teacher page extras (most missed question).
+4. Still to build: speaking the class code. The rest of the old step 4 is done (see section 9).
 5. A native Albanian speaker reads the demo lesson, the quiz and the bake-off sentences.
 6. Pick ONE demo path, rehearse it, record a backup screen capture, freeze features about
    2026-12-16. Items 1 to 8 of section 6 (bake-off, single Albanian STT, tutor prompt,
