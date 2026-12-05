@@ -1,5 +1,9 @@
 package com.resonant.app.ui.settings
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,11 +30,13 @@ import androidx.compose.ui.unit.dp
 import com.resonant.app.ResonantApp
 import com.resonant.app.content.TeacherLessons
 import com.resonant.app.content.TeacherSync
+import com.resonant.app.content.TeacherWork
 import com.resonant.app.core.LocalAudioManager
 import com.resonant.app.core.LocalDebugState
 import com.resonant.app.core.LocalHapticManager
 import com.resonant.app.haptics.HapticPattern
 import com.resonant.app.network.TeacherClient
+import com.resonant.app.ui.braille.BrailleInputDialog
 import com.resonant.app.ui.components.ResonantButton
 import com.resonant.app.ui.components.ResonantScaffold
 import com.resonant.app.ui.components.ResonantTextField
@@ -54,6 +60,16 @@ fun ClassSetupScreen(onDone: () -> Unit) {
     var code by remember { mutableStateOf("") }
     var name by remember { mutableStateOf(prefs.userName.orEmpty()) }
     var busy by remember { mutableStateOf(false) }
+    // Which field the braille keyboard is typing into: "code", "name", or null when it is closed.
+    var braille by remember { mutableStateOf<String?>(null) }
+
+    // Android 13 and newer ask before a notification can show. Asked once, right after joining.
+    val notifyPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        audio.announce(
+            if (granted) "Okay. You will get a notification when your teacher adds a lesson."
+            else "No notifications. You will still hear new lessons when the app is open."
+        )
+    }
 
     LaunchedEffect(Unit) {
         debug.setScreen("Join a class")
@@ -73,6 +89,9 @@ fun ClassSetupScreen(onDone: () -> Unit) {
                 audio.announce("You joined ${j.className.ifBlank { "your class" }}. Lessons from your teacher will appear in My material, and quizzes in Quizzes.")
                 val fresh = TeacherSync.sync(context)
                 if (fresh.isNotEmpty()) audio.announce(TeacherLessons.announcement(fresh))
+                if (Build.VERSION.SDK_INT >= 33 && !TeacherWork.canNotify(context)) {
+                    notifyPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
             } catch (e: TeacherClient.TeacherException) {
                 haptics.play(HapticPattern.ERROR)
                 audio.announce(e.message ?: "Could not join the class.")
@@ -105,6 +124,8 @@ fun ClassSetupScreen(onDone: () -> Unit) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Next),
                 autoFocus = joined == null
             )
+            Spacer(Modifier.height(8.dp))
+            ResonantButton(text = "Type the code in braille", filled = false, onClick = { braille = "code" })
             Spacer(Modifier.height(12.dp))
             ResonantTextField(
                 value = name,
@@ -113,6 +134,8 @@ fun ClassSetupScreen(onDone: () -> Unit) {
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { join() })
             )
+            Spacer(Modifier.height(8.dp))
+            ResonantButton(text = "Type your name in braille", filled = false, onClick = { braille = "name" })
             Spacer(Modifier.height(12.dp))
             ResonantTextField(
                 value = site,
@@ -133,6 +156,21 @@ fun ClassSetupScreen(onDone: () -> Unit) {
                         haptics.play(HapticPattern.CONFIRM)
                         audio.announce("You left the class. Lessons you already have stay in My material.")
                     }
+                )
+            }
+            braille?.let { field ->
+                val isCode = field == "code"
+                BrailleInputDialog(
+                    label = if (isCode) "Class code" else "Your name",
+                    initial = if (isCode) code else name,
+                    maxLength = if (isCode) 12 else 40,
+                    digitsOnly = isCode,
+                    onDone = { typed ->
+                        if (isCode) code = typed else name = typed
+                        braille = null
+                        audio.announce(if (isCode) "Code entered." else "Name entered.")
+                    },
+                    onCancel = { braille = null }
                 )
             }
         }
