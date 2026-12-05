@@ -1209,7 +1209,19 @@ fun ChatScreen(
                     listening = listening,
                     onSubmit = { askTyped(it) },
                     onMic = { onAskTapped() },
-                    onAddMaterial = { startAddMaterial() }
+                    onAddMaterial = { startAddMaterial() },
+                    onBraille = {
+                        // With the live mic open anything the app says is heard by the agent, so no spoken keyboard then.
+                        if (liveMode && liveMicOn && !liveReviewing) {
+                            haptics.play(HapticPattern.EDGE)
+                            false
+                        } else {
+                            speech.stopListening()
+                            listening = false
+                            audio.stop()
+                            true
+                        }
+                    }
                 )
             }
         }
