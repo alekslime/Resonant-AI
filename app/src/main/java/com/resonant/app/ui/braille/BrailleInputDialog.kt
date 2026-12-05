@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.delay
 import com.resonant.app.braille.BrailleTyper
 import com.resonant.app.braille.ChordTracker
 import com.resonant.app.core.LocalAudioManager
@@ -60,6 +61,7 @@ private fun instructions(digitsOnly: Boolean, doneLabel: String): String =
         "Braille keyboard. Type with both hands anywhere on the screen. " +
             "You can hold the phone sideways in both hands if that is easier. " +
             "To set the keys to your fingers, hold three fingers of each hand down together. " +
+            "Keep holding after that to swap which side is your left hand. " +
             "Swipe right for space, left to delete, up to hear what you typed, down for $doneLabel."
     }
 
@@ -106,8 +108,9 @@ fun BrailleInputDialog(
     var text by remember { mutableStateOf(initial.take(maxLength)) }
     var area by remember { mutableStateOf(IntSize.Zero) }
     val typer = remember(digitsOnly) { BrailleTyper(digitsOnly) }
-    // Turning the phone or flipping the hold changes where the fingers are, so the keys start again.
-    val tracker = remember(area.width, area.height, screenAway) {
+    // Turning the phone changes where the fingers are, so the keys start again. Flipping the hold does
+    // not: the tracker swaps its halves in place, so fingers that are already set stay set.
+    val tracker = remember(area.width, area.height) {
         ChordTracker(
             area.width.toFloat(), area.height.toFloat(),
             swipePx = with(density) { 56.dp.toPx() },
@@ -121,6 +124,20 @@ fun BrailleInputDialog(
         val previous = activity?.requestedOrientation
         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
         onDispose { if (activity != null && previous != null) activity.requestedOrientation = previous }
+    }
+
+    // Counts how many times six fingers have set the keys. Each count starts a wait; the next one, or
+    // the dialog closing, cancels the old wait.
+    var calibrations by remember { mutableStateOf(0) }
+
+    fun swapped(nowAway: Boolean) {
+        screenAway = nowAway
+        prefs.brailleScreenAway = nowAway
+        haptics.play(HapticPattern.CONFIRM)
+        audio.announce(
+            if (nowAway) "Now set for holding the screen away from you."
+            else "Now set for holding the screen toward you."
+        )
     }
 
     LaunchedEffect(Unit) {
@@ -147,8 +164,10 @@ fun BrailleInputDialog(
             is ChordTracker.Event.Chord -> press(typer.chord(event.mask))
             ChordTracker.Event.Calibrated -> {
                 haptics.play(HapticPattern.CONFIRM)
-                audio.announce("Keys set to your fingers.")
+                audio.announce("Keys set to your fingers. Keep holding to swap which side is your left hand.")
+                calibrations++
             }
+            is ChordTracker.Event.HoldSwapped -> swapped(event.mirrored)
             is ChordTracker.Event.Swipe -> when (event.direction) {
                 ChordTracker.Direction.RIGHT ->
                     if (digitsOnly) press(BrailleTyper.Press(speech = "A code has no spaces.", accepted = false)) else press(typer.space())
@@ -165,6 +184,14 @@ fun BrailleInputDialog(
     // The touch block below starts once and keeps running, so it must reach the newest handler and tracker.
     val latestHandle by rememberUpdatedState({ e: ChordTracker.Event? -> handle(e) })
     val latestTracker by rememberUpdatedState(tracker)
+
+    // Six fingers held after the keys are set: the tracker only swaps if they are all still down.
+    LaunchedEffect(calibrations) {
+        if (calibrations > 0) {
+            delay(ChordTracker.HOLD_TO_SWAP_MS)
+            latestHandle(latestTracker.holdLong())
+        }
+    }
 
     Dialog(
         onDismissRequest = onCancel,
@@ -210,13 +237,8 @@ fun BrailleInputDialog(
             }
             val toggleLabel = if (screenAway) "Screen faces away: on" else "Screen faces away: off"
             val toggle: () -> Unit = {
-                screenAway = !screenAway
-                prefs.brailleScreenAway = screenAway
-                haptics.play(HapticPattern.CONFIRM)
-                audio.announce(
-                    if (screenAway) "Set for holding the phone with the screen facing away from you."
-                    else "Set for holding the phone with the screen toward you."
-                )
+                tracker.mirrored = !screenAway
+                swapped(!screenAway)
             }
             if (landscape) {
                 // Short screen: one row, so the typing area keeps as much height as possible.
