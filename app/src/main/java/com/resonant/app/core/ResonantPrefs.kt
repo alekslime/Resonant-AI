@@ -60,6 +60,14 @@ class ResonantPrefs(context: Context) {
         get() = TextScale.clamp(prefs.getFloat(KEY_TEXT_SCALE, 1f))
         set(value) = prefs.edit().putFloat(KEY_TEXT_SCALE, value).apply()
 
+    /**
+     * The braille keyboard is used with the phone held with its screen facing away from the typist,
+     * so the typist's left hand is on the right of the screen. Off by default.
+     */
+    var brailleScreenAway: Boolean
+        get() = prefs.getBoolean(KEY_BRAILLE_SCREEN_AWAY, false)
+        set(value) = prefs.edit().putBoolean(KEY_BRAILLE_SCREEN_AWAY, value).apply()
+
     /** Reduce motion switched on in Settings. Off by default. */
     var reduceMotion: Boolean
         get() = prefs.getBoolean(KEY_REDUCE_MOTION, false)
@@ -173,6 +181,7 @@ class ResonantPrefs(context: Context) {
         const val KEY_COLOR_THEME = "color_theme"
         const val KEY_TEXT_SCALE = "text_scale"
         const val KEY_REDUCE_MOTION = "reduce_motion"
+        const val KEY_BRAILLE_SCREEN_AWAY = "braille_screen_away"
         const val KEY_GESTURE_PRESET = "gesture_preset"
         const val KEY_SOUND_CUES = "sound_cues"
         const val KEY_UI_LANGUAGE = "ui_language"
