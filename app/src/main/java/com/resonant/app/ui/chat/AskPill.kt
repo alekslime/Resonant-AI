@@ -42,6 +42,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.resonant.app.ui.braille.BrailleInputDialog
 import com.resonant.app.ui.home.MicIcon
 import com.resonant.app.ui.theme.BrandInk
 import com.resonant.app.ui.theme.MetropolisBlack
@@ -60,9 +61,12 @@ fun AskPill(
     onSubmit: (String) -> Unit,
     onMic: () -> Unit,
     modifier: Modifier = Modifier,
-    onAddMaterial: (() -> Unit)? = null
+    onAddMaterial: (() -> Unit)? = null,
+    /** Asked before the braille keyboard opens: false means it may not open right now, and the caller says why. Null hides the button. */
+    onBraille: (() -> Boolean)? = null
 ) {
     var text by remember { mutableStateOf("") }
+    var braille by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
 
     fun submit() {
@@ -105,6 +109,21 @@ fun AskPill(
                     .semantics { contentDescription = "Type a question, then press send" }
             )
         }
+        if (onBraille != null) {
+            Box(
+                Modifier
+                    .size(MinTouchTarget)
+                    .clip(CircleShape)
+                    .semantics {
+                        role = Role.Button
+                        contentDescription = "Type in braille"
+                    }
+                    .resonantClickable { if (onBraille()) braille = true },
+                contentAlignment = Alignment.Center
+            ) {
+                Text("\u283F", style = PillText.copy(fontSize = 30.sp))
+            }
+        }
         if (onAddMaterial != null) {
             Box(
                 Modifier
@@ -134,5 +153,20 @@ fun AskPill(
         ) {
             MicIcon(tint = ResonantBar, modifier = Modifier.size(26.dp))
         }
+    }
+    if (braille) {
+        BrailleInputDialog(
+            label = "Your question for Resonant",
+            initial = text,
+            maxLength = 500,
+            digitsOnly = false,
+            doneLabel = "Send",
+            onDone = { typed ->
+                braille = false
+                text = typed
+                submit()
+            },
+            onCancel = { braille = false }
+        )
     }
 }
