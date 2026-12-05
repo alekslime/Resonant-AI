@@ -52,6 +52,11 @@ Resonant takes the screen out of the equation. There is nothing to find. Gesture
 - **Type without seeing.** A braille keyboard where every touch counts: hold six fingers down and the keys follow your hands. It types a class code, a name, or a question to Chat.
 - **Made for every kind of low vision, too.** Twelve color themes, three typefaces, adjustable text spacing and size, and a Reduce motion switch.
 
+
+<div align="center">
+  <img src="docs/feedback-signals" alt="Every action answers three ways: speech, a vibration pattern and a tone. Quiz options are counted, pitch shows direction" width="100%">
+</div>
+
 <div align="center">
   <img src="docs/divider.png" width="80" alt="">
 </div>
@@ -102,6 +107,11 @@ The images in `docs/screens/` are rendered from the app's own layout code, using
 A native Android (Kotlin + Jetpack Compose) prototype demonstrating a non-spatial interaction model: navigate lessons, listen to content, answer quizzes, and chat with an AI without ever needing to visually locate a button.
 
 No auth, no database. Lessons, Quiz and Settings are fully local, and so is your own material (kept as plain files in the app's storage). The built-in content is hardcoded. Chat and picture descriptions are the exceptions: they send what you say, your chosen material and the pictures you add to an Ollama server on your own network. Live voice also relays audio through LiveKit's free cloud tier between the phone and your PC (see "[Live mode](#live-mode-talk-to-your-pc)"). Two options send data to outside services, and neither is on by default. Hosted voice (always used for Albanian and language auto-detect): your speech, its transcript and the replies go through LiveKit Inference to the speech and language model providers behind it. With `HOSTED_TTS=edge:...` (Microsoft's Albanian voices), the text of each reply goes to Microsoft's online voice service instead of LiveKit's voice. The optional cloud model (`CLOUD_API_KEY`): your questions and your chosen material go to the Meta Model API. Services on a free tier may use what you send to improve their products, so check each provider's terms and do not use real student recordings or private material with them. Nothing else leaves your network.
+
+<div align="center">
+  <img src="docs/privacy-map" alt="Where your data goes: on the phone, on your own network, and the optional outside services" width="100%">
+</div>
+
 
 **Your own material.** Add a text, Markdown or PDF file, or a photo or screenshot (Settings, from Chat, or Share to Resonant from any app). It is read like a lesson at the end of the Lessons list, and Chat answers from it.
 
@@ -253,6 +263,10 @@ Things worth knowing:
 A different Wi-Fi means a different address, and rebuilding at a venue is not an option. From Home open Settings → Debug Mode, then swipe right in the middle of the screen to open Server setup: type the server's address (`192.168.1.50` is enough — the port defaults to 11434) and the model, tap Test connection to see whether the server is reachable and has the model (it tells you the `ollama pull` command if not), then Save. The change applies to the next Chat question and survives restarts. Use build defaults clears it. The Debug screen always shows the address in use.
 
 ### When the AI server is down
+
+<div align="center">
+  <img src="docs/fallbacks" alt="When something is missing: answers fall back from the live agent to Ollama to the lesson, speech recognition from Whisper to the Android recognizer, and picture descriptions to words only" width="100%">
+</div>
 
 A dead server shouldn't end a demo. When Chat opens it checks the server (after the greeting, never over it):
 
@@ -449,7 +463,36 @@ Contrast of every text pairing is at least 7:1 in every theme, checked by `Theme
   <img src="docs/divider.png" width="80" alt="">
 </div>
 
+## The braille keyboard
+
+<div align="center">
+  <img src="docs/braille-keyboard-guide.png" alt="How the braille keyboard works: left half of the screen is dots 1 to 3, right half dots 4 to 6, swipes for space, delete, read back and done" width="100%">
+</div>
+
+A keyboard with no keys to find, for typing a class code, your name or a question to Chat. Every touch counts: fingers held down together make one braille letter, and each letter is spoken and felt as it is typed. The full table, including the digits and punctuation, is below.
+
+<details>
+<summary><b>Show the whole braille alphabet</b></summary>
+
+<br>
+
+<div align="center">
+  <img src="docs/braille-chart.png" alt="The braille keyboard alphabet: a to z, ç, ë, number and capital signs, digits and punctuation, drawn as six-dot cells" width="900">
+</div>
+
+The table lives in `braille/BrailleCode.kt`. The touch logic (`ChordTracker`) is in the same folder, and the screen is `ui/braille/BrailleInputDialog.kt`.
+
+</details>
+
+<div align="center">
+  <img src="docs/divider.png" width="80" alt="">
+</div>
+
 ## The teacher site
+
+<div align="center">
+  <img src="docs/teacher-flow" alt="From textbook page to student ear: teacher uploads, Gemini drafts, teacher approves, student listens, teacher sees results" width="100%">
+</div>
 
 <div align="center">
 <img src="docs/teacher-site.png" alt="The teacher site, class page: two published lessons with who opened them, quiz scores and the most missed question, and one draft with Edit and Delete" width="720">
