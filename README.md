@@ -11,7 +11,7 @@
 ![AI](https://img.shields.io/badge/AI-your%20own%20Ollama%20server-FFAE00?style=flat-square&labelColor=0A0A0A)
 ![Accessibility](https://img.shields.io/badge/built%20for-eyes--free%20use-FFAE00?style=flat-square&labelColor=0A0A0A)
 
-[Screens](#screens) &nbsp;·&nbsp; [How it works](#how-it-fits-together) &nbsp;·&nbsp; [Run it](#how-to-open-and-run-it) &nbsp;·&nbsp; [Live voice](#live-mode-talk-to-your-pc) &nbsp;·&nbsp; [Chat / voice AI](#chat--voice-ai-setup) &nbsp;·&nbsp; [Gestures](#the-gesture-grammar) &nbsp;·&nbsp; [Themes](#themes) &nbsp;·&nbsp; [Interaction model](#the-interaction-model-in-code) &nbsp;·&nbsp; [TalkBack](#talkback) &nbsp;·&nbsp; [Limitations](#known-prototype-limitations) &nbsp;·&nbsp; [License](#license) &nbsp;·&nbsp; [Credits](#credits)
+[Screens](#screens) &nbsp;·&nbsp; [How it works](#how-it-fits-together) &nbsp;·&nbsp; [Run it](#how-to-open-and-run-it) &nbsp;·&nbsp; [Live voice](#live-mode-talk-to-your-pc) &nbsp;·&nbsp; [Chat / voice AI](#chat--voice-ai-setup) &nbsp;·&nbsp; [Gestures](#the-gesture-grammar) &nbsp;·&nbsp; [Themes](#themes) &nbsp;·&nbsp; [Teacher site](#the-teacher-site) &nbsp;·&nbsp; [Interaction model](#the-interaction-model-in-code) &nbsp;·&nbsp; [TalkBack](#talkback) &nbsp;·&nbsp; [Limitations](#known-prototype-limitations) &nbsp;·&nbsp; [License](#license) &nbsp;·&nbsp; [Credits](#credits)
 
 <br>
 
@@ -48,6 +48,8 @@ Resonant takes the screen out of the equation. There is nothing to find. Gesture
 - **Bring your own material.** Add a text file, Markdown, a PDF or a photo of a page or graph. Resonant reads it like a lesson, and Chat answers from it.
 - **Quizzes without looking.** Every answer option has its own counted buzz and tone.
 - **No perfect connection needed.** Speech recognition can run offline on the phone, and Chat falls back to reading the lesson when the AI server is down.
+- **Join a class.** A teacher photographs a textbook page, edits the lesson and quiz the AI drafts, and approves it. It arrives on the student's phone, with a notification if the app is closed, and the teacher sees who opened it and which question was missed most. See [the teacher site](#the-teacher-site).
+- **Type without seeing.** A braille keyboard where every touch counts: hold six fingers down and the keys follow your hands. It types a class code, a name, or a question to Chat.
 - **Made for every kind of low vision, too.** Twelve color themes, three typefaces, adjustable text spacing and size, and a Reduce motion switch.
 
 <div align="center">
@@ -80,6 +82,9 @@ Everything here is driven by gestures; the screen is for sighted helpers and for
 </tr>
 <tr>
 <td align="center"><img src="docs/screens/profile.png" width="190" alt="Profile"><br><b>Profile</b><br><sub>Your name in braille, streaks, milestones</sub></td>
+<td align="center"><img src="docs/screens/from-your-teacher.png" width="190" alt="The From your teacher group, with two lessons"><br><b>From your teacher</b><br><sub>Lessons your teacher approved</sub></td>
+<td align="center"><img src="docs/screens/join-class.png" width="190" alt="Join a class, with the class code, your name and the teacher site address"><br><b>Join a class</b><br><sub>Code, name, site; braille buttons</sub></td>
+<td align="center"><img src="docs/screens/braille-keyboard.png" width="190" alt="The braille keyboard typing a class code"><br><b>Braille keyboard</b><br><sub>No keys: every touch counts</sub></td>
 </tr>
 </table>
 </div>
@@ -446,6 +451,12 @@ Contrast of every text pairing is at least 7:1 in every theme, checked by `Theme
 
 ## The teacher site
 
+<div align="center">
+<img src="docs/teacher-site.png" alt="The teacher site, class page: two published lessons with who opened them, quiz scores and the most missed question, and one draft with Edit and Delete" width="720">
+<br>
+<sub>The class page. Sample names and numbers, rendered from the real page with demo data. <a href="docs/teacher-site-sq.png">The same page in Albanian</a>.</sub>
+</div>
+
 A small website for a teacher, in `teacher/`, deployed on Netlify (`netlify.toml` points at it). It is separate from the phone app and the PC agent, and optional: without it the app works as before.
 
 **What the teacher does.** Sign in with the teacher key, make a class (it gets a six-digit join code), then upload a photo of a textbook page or paste the text. Gemini writes a draft: five short sections for reading aloud and a three-question quiz. The teacher edits anything, can ask for simpler wording, and approves it. Nothing reaches students before that. A draft that is not wanted can be deleted; an approved lesson can no longer be edited or deleted. Without a Gemini key the site still makes a plain draft for the teacher to fill in.
@@ -482,12 +493,15 @@ Things to know: the class code is the only secret on the student side, so treat 
 ## Known prototype limitations
 
 - 63 built-in lessons and 63 quiz sets are included (`content/*.kt` is where you'd add more); anything else is your own material.
-- The built-in lessons are English sample content, not textbook text. Forty-five of them are grouped by subject and grade 7 to 9 (`content/Curriculum.kt` and the `Curriculum*.kt` files next to it), five for each of Biology, Physics, Chemistry, English, Math, History, Geography, Civics, and Music. The topics and grades are provisional and have not been checked against the Albanian program or by a teacher. There are no Albanian lessons yet.
+- The built-in lessons are English sample content, not textbook text. Forty-five of them are grouped by subject and grade 7 to 9 (`content/Curriculum.kt` and the `Curriculum*.kt` files next to it), five for each of Biology, Physics, Chemistry, English, Math, History, Geography, Civics, and Music. The topics and grades are provisional and have not been checked against the Albanian program or by a teacher. There are no built-in Albanian lessons; Albanian ones come from the teacher site, where the teacher picks the language.
 - Chat keeps the last 20 exchanges (`ChatHistoryStore`), saved on the phone, and resends them each turn.
 - Only the first 6,000 characters of your chosen material are given to the AI model (`MaterialContext`), cut at a whole sentence.
 - A PDF is read for graphs on at most 6 pages, chosen by a large embedded picture or a "Figure N" style caption (or, for a scan, a caption or almost no words), so an uncaptioned vector chart in a text PDF can be missed. The whole page is described, not just the figure. A scanned PDF is read for its first 30 pages only.
 - Picture descriptions come from a small model on your own server, so they can be wrong, and they are slow on a machine without a usable GPU.
 - Hosted voice and the cloud model send data to outside services (see "What it is"). The prototype has not had a privacy review. A real pilot with students needs consent and a paid or self-hosted path, not free tiers.
+- The teacher site is a prototype: one shared teacher key (no per-teacher accounts), the class code is the only secret on the student side, and a draft needs the teacher's review before students see it. It has not had a privacy review either; student names and quiz scores are stored on Netlify.
+- The braille keyboard needs TalkBack off. Its ç and ë dot patterns follow French braille and have not been checked by an Albanian braille reader, and there are no contractions.
+- The notification for a new lesson comes from a check about every 15 minutes (Android's shortest repeat) and can be later in battery saver. The braille keyboard and the notification are built and unit-tested but have not yet been tried on a phone.
 - The right-edge "contextual action" is intentionally minimal per the spec.
 - TextToSpeech quality and voice depend entirely on the engine installed on the test device.
 
