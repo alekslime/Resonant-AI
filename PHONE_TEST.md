@@ -126,5 +126,27 @@ Lessons list and Quiz list now have 18 of each.
 - [ ] Offline, ask something with no lesson: the "I don't have a lesson on that" reply now lists every topic and is long. Note if it is too long.
 - [ ] Quizzes: the right answer is not always in the same place; each explanation reads well.
 
+## 11. Braille keyboard (Settings > Join a class)
+Turn TalkBack off first: the keyboard needs the raw touch stream.
+- [ ] "Type the code in braille" opens a full-screen keyboard and says how to use it.
+- [ ] Before any setup: a tap on the top left types dot 1, which is "a", read as the digit 1 in the code keyboard. A tap on the bottom right is dot 6, which is not a digit: it buzzes.
+- [ ] Hold three fingers of each hand down together: it says "Keys set to your fingers." Then type with your hands low on the screen: the dots follow your fingers, not the screen thirds.
+- [ ] Type the six digits of a real code (a to j are 1 to 0). Each digit is spoken and felt. A letter after j (k and up) buzzes and says it is not a braille letter.
+- [ ] Swipe left deletes and says what it deleted. Swipe up reads the code back digit by digit. Swipe down returns to the screen with the code filled in. Cancel leaves the old code.
+- [ ] Join the class with the typed code.
+- [ ] "Type your name in braille": capital sign then letters types a capital; swipe right adds a space; ç and ë: ask an Albanian braille reader whether the dots are right.
+- [ ] Settings > Your name: "Type your name in braille" fills the field; Save keeps it. Cancel leaves the old name.
+- [ ] Chat: the braille button (⠿) in the Ask bar opens the keyboard with the typed text so far. Type a question, swipe up to hear it, swipe down: it is sent and answered. Cancel keeps the text in the bar.
+- [ ] Chat in Live mode with the mic open: the braille button buzzes and does not open.
+- [ ] Note: how often a chord is read wrongly because fingers land at different times, and whether speech keeps up when typing fast.
+
+## 12. Notification when the app is closed
+- [ ] Join a class on Android 13 or newer: after joining it asks about notifications and says what your answer means. Say yes.
+- [ ] Close the app (swipe it away). Approve a new lesson on the teacher site. Within about 15 to 30 minutes a notification "New lesson from your teacher: ..." arrives. Note how long it really took.
+- [ ] Tap it: the app opens. The lesson is under From your teacher and the quiz is in Quizzes.
+- [ ] Leave the class (Settings > Join a class > Leave class): approve another lesson and confirm nothing arrives.
+- [ ] With the app open on Home, a new lesson is still spoken as before and no notification appears.
+- [ ] Say no to the permission: lessons still arrive in the app and nothing crashes.
+
 ## Report back
 Send me: what felt wrong, on which screen and theme, and a screenshot if it is a layout problem. If something crashed: `adb -s RZGL505B37Y logcat -d -s AndroidRuntime:E`.
