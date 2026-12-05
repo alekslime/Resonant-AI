@@ -55,12 +55,14 @@ object TeacherSync {
                     .remove(K_LAST)
                     .apply()
             }
+            TeacherWork.schedule(c)
             joined
         }
 
     /** Leaves the class. Lessons already filed stay; they are the person's material now. */
     fun leave(c: Context) {
         synchronized(lock) { sp(c).edit().remove(K_STUDENT).remove(K_CLASS).remove(K_LAST).apply() }
+        TeacherWork.cancel(c)
     }
 
     /**
