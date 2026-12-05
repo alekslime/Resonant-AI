@@ -138,6 +138,9 @@ Turn TalkBack off first: the keyboard needs the raw touch stream.
 - [ ] Settings > Your name: "Type your name in braille" fills the field; Save keeps it. Cancel leaves the old name.
 - [ ] Chat: the braille button (⠿) in the Ask bar opens the keyboard with the typed text so far. Type a question, swipe up to hear it, swipe down: it is sent and answered. Cancel keeps the text in the bar.
 - [ ] Chat in Live mode with the mic open: the braille button buzzes and does not open.
+- [ ] Held sideways: with the keyboard open, turn the phone sideways and hold it in both hands as if it were a keyboard. The screen turns, and the keys start again, so hold three fingers of each hand down to set them. Type a few letters. When the keyboard closes, the app goes back to portrait.
+- [ ] Screen facing away: hold the phone sideways with the screen facing away from you. The typist's left hand is now on the right of the screen. Tap "Screen faces away: off" so it says it is on, set the keys again with six fingers, and check that your left hand types dots 1 to 3 and your right hand dots 4 to 6. Close and reopen the keyboard: the choice is kept and said at the start.
+- [ ] Note: whether a sideways grip leaves the Done, Cancel and Screen-faces-away buttons at the bottom pressed by accident, and whether the typing area is tall enough for three fingers per hand.
 - [ ] Note: how often a chord is read wrongly because fingers land at different times, and whether speech keeps up when typing fast.
 
 ## 12. Notification when the app is closed
