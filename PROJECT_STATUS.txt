@@ -183,7 +183,7 @@ it, and watch which students opened it. Students use the Android app, not the we
 ----------------------------------------------------------------------
 10. NEXT STEPS (2026-12-04)
 ----------------------------------------------------------------------
-1. Build and test: gradlew testDebugUnitTest --tests "*Teacher*", gradlew assembleDebug.
+1. Build and test: DONE 2026-12-05 (testDebugUnitTest and assembleDebug both pass).
 2. Teacher site run on Netlify: create a class, generate a lesson, edit, approve.
 3. Phone run: join, hear the announcement, open the lesson, ask Chat, take the quiz,
    check the counters on the class page.
@@ -193,3 +193,22 @@ it, and watch which students opened it. Students use the Android app, not the we
    2026-12-16. Items 1 to 8 of section 6 (bake-off, single Albanian STT, tutor prompt,
    spoken commands) are still open and still apply.
 7. Meta is no longer used (2026-12-03): leave the Meta model API out of the plan.
+
+----------------------------------------------------------------------
+11. BRAILLE KEYBOARD (added 2026-12-05)
+----------------------------------------------------------------------
+- Full-screen chord keyboard for the class code, the name, the name screen and Chat. Any
+  touch counts; six fingers held down set the keys to the hands. Swipes: right space, left
+  delete, up read back, down done (Send in Chat). Files: braille/BrailleCode.kt,
+  BrailleTyper.kt, ChordTracker.kt; ui/braille/BrailleInputDialog.kt.
+- Held sideways: the screen may turn while the keyboard is open, so the phone can be held in
+  both hands. "Screen faces away" (button at the bottom, remembered) swaps the two halves for a
+  phone held with the screen away from the typist.
+- Tests: ChordTrackerTest (17), BrailleTyperTest; the build passes. NOT tried on a phone.
+- Open: a gesture to switch "Screen faces away" without sight; an Albanian braille reader to
+  confirm the dot patterns for c-cedilla and e-diaeresis (they follow French braille); no
+  contractions; TalkBack must be off.
+- README now has six new graphics (docs/). Still to do on GitHub: upload docs/social-preview.png
+  as the repo's social preview.
+- Next: phone test of sections 11 and 12 of PHONE_TEST.md, then the switch gesture, then
+  speaking the class code.
