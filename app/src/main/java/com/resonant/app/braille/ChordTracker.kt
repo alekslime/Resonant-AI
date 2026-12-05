@@ -15,6 +15,11 @@ import kotlin.math.hypot
  *  - Before that, the screen is a plain grid: the left half is dots 1 to 3 from top to bottom, the
  *    right half is dots 4 to 6.
  *
+ * The phone does not have to lie flat. Held sideways in both hands it works the same, because only
+ * the left-to-right order of the fingers matters. With [mirrored] set, for a phone held with the
+ * screen facing away from the typist, the typist's left hand is on the right of the screen, so the
+ * two halves swap: the right side is dots 1 to 3 and the left side is dots 4 to 6.
+ *
  * Fingers do not land at the same instant, so everything touched between the first finger down and
  * the last finger up is one chord. A single finger that travels at least [swipePx] before lifting is
  * a swipe instead of a dot.
@@ -22,7 +27,8 @@ import kotlin.math.hypot
 class ChordTracker(
     private val width: Float,
     private val height: Float,
-    private val swipePx: Float = 120f
+    private val swipePx: Float = 120f,
+    private val mirrored: Boolean = false
 ) {
 
     enum class Direction { LEFT, RIGHT, UP, DOWN }
@@ -112,7 +118,7 @@ class ChordTracker(
         val left = byX.take(3).sortedBy { it.y }
         val right = byX.drop(3).sortedBy { it.y }
         if (left.maxOf { it.x } >= right.minOf { it.x }) return null
-        anchors = (left + right).map { it.x to it.y }
+        anchors = (if (mirrored) right + left else left + right).map { it.x to it.y }
         return Event.Calibrated
     }
 
@@ -122,7 +128,7 @@ class ChordTracker(
             val nearest = a.indices.minByOrNull { i -> hypot(x - a[i].first, y - a[i].second) } ?: 0
             return 1 shl nearest
         }
-        val column = if (x < width / 2f) 0 else 3
+        val column = if ((x < width / 2f) != mirrored) 0 else 3
         val row = (y / height * 3f).toInt().coerceIn(0, 2)
         return 1 shl (column + row)
     }
