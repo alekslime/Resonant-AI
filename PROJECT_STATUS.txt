@@ -1,6 +1,7 @@
 RESONANT AI - PROJECT STATUS (handoff)
 Written 2026-11-28 (late evening, Albania time). Owner: Aleks. Repo: alekslime/Resonant-AI (agent/ folder).
 Updated 2026-12-04: sections 8 to 10 added (teacher site, Join a class on the phone, next steps).
+Updated 2026-12-05: build and unit tests now pass; section 9 brought up to date; section 11 added (braille keyboard).
 
 ----------------------------------------------------------------------
 1. GOAL AND DEADLINE
