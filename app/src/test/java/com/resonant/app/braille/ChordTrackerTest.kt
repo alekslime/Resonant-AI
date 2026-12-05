@@ -197,4 +197,115 @@ class ChordTrackerTest {
         t.down(1, 400f, 400f); t.move(1, 800f, 410f)
         assertEquals(Event.Swipe(Direction.RIGHT), t.up(1))
     }
+
+    // Six fingers like two hands, resting low on the screen. Left hand ids 1-3, right hand ids 4-6.
+    private fun setKeys(t: ChordTracker) {
+        t.down(1, 300f, 1300f); t.down(2, 320f, 1450f); t.down(3, 340f, 1600f)
+        t.down(4, 700f, 1310f); t.down(5, 690f, 1460f)
+        assertEquals(Event.Calibrated, t.down(6, 680f, 1610f))
+    }
+
+    private fun liftAll(t: ChordTracker) { for (id in 1L..6L) t.up(id) }
+
+    @Test
+    fun holding_six_fingers_after_the_keys_are_set_swaps_the_halves() {
+        val t = tracker()
+        setKeys(t)
+        assertEquals(Event.HoldSwapped(true), t.holdLong())
+        assertTrue(t.mirrored)
+        assertTrue(t.isCalibrated) // the keys stay where the fingers are
+        liftAll(t)              // swapping types nothing
+
+        t.down(10, 305f, 1310f) // left hand, top: now dot 4
+        assertEquals(Event.Chord(m(4)), t.up(10))
+        t.down(11, 680f, 1610f) // right hand, bottom: now dot 3
+        assertEquals(Event.Chord(m(3)), t.up(11))
+    }
+
+    @Test
+    fun the_hold_swaps_back_when_the_screen_was_already_facing_away() {
+        val t = ChordTracker(1000f, 1800f, swipePx = 120f, mirrored = true)
+        setKeys(t)
+        assertEquals(Event.HoldSwapped(false), t.holdLong())
+        assertFalse(t.mirrored)
+        liftAll(t)
+        t.down(10, 305f, 1310f)
+        assertEquals(Event.Chord(m(1)), t.up(10))
+    }
+
+    @Test
+    fun one_hold_swaps_only_once() {
+        val t = tracker()
+        setKeys(t)
+        assertEquals(Event.HoldSwapped(true), t.holdLong())
+        assertNull(t.holdLong())
+        assertTrue(t.mirrored)
+    }
+
+    @Test
+    fun letting_go_of_one_finger_cancels_the_swap() {
+        val t = tracker()
+        setKeys(t)
+        t.up(6)
+        assertNull(t.holdLong())
+        assertFalse(t.mirrored)
+    }
+
+    @Test
+    fun letting_go_of_everything_before_the_wait_is_over_swaps_nothing() {
+        val t = tracker()
+        setKeys(t)
+        liftAll(t)
+        assertNull(t.holdLong())
+        assertFalse(t.mirrored)
+    }
+
+    @Test
+    fun a_seventh_finger_cancels_the_swap() {
+        val t = tracker()
+        setKeys(t)
+        t.down(7, 500f, 900f)
+        assertNull(t.holdLong())
+        assertFalse(t.mirrored)
+    }
+
+    @Test
+    fun a_late_check_does_not_swap_the_next_hold() {
+        val t = tracker()
+        setKeys(t)
+        liftAll(t)
+        // Six fingers go down again, but in one column and not as two hands, so nothing is armed.
+        for (i in 0 until 6) t.down(20L + i, 300f, 1000f + i * 100f)
+        assertNull(t.holdLong())
+        assertFalse(t.mirrored)
+    }
+
+    @Test
+    fun no_swap_before_the_keys_are_set() {
+        val t = tracker()
+        assertNull(t.holdLong())
+        t.down(1, 300f, 100f)
+        assertNull(t.holdLong())
+        assertFalse(t.mirrored)
+    }
+
+    @Test
+    fun the_plain_grid_follows_a_change_of_hold_at_any_time() {
+        val t = tracker()
+        t.down(1, 200f, 100f)
+        assertEquals(Event.Chord(m(1)), t.up(1))
+        t.mirrored = true
+        t.down(2, 200f, 100f)   // left of the screen is now dots 4 to 6
+        assertEquals(Event.Chord(m(4)), t.up(2))
+    }
+
+    @Test
+    fun the_buttons_change_of_hold_also_swaps_set_keys() {
+        val t = tracker()
+        setKeys(t)
+        liftAll(t)
+        t.mirrored = true
+        t.down(10, 305f, 1310f)
+        assertEquals(Event.Chord(m(4)), t.up(10))
+    }
 }
