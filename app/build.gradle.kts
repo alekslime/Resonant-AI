@@ -122,6 +122,8 @@ dependencies {
     // llama.cpp, for Chat answering on the phone alone (phoneai/PhoneAi.kt).
     implementation(project(":llama"))
     implementation("androidx.core:core-ktx:1.13.1")
+    // Checks for new teacher lessons while the app is closed (content/TeacherBackground.kt).
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
     implementation("androidx.activity:activity-compose:1.9.1")
 
