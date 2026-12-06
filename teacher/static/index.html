@@ -73,14 +73,16 @@ nlTitle:"Create a lesson",nlSub:"Upload a photo of the page, or paste the text. 
 rvTitle:"Review the draft",rvSub:"Edit anything. Students get nothing until you approve.",lesson:"Lesson text",quiz:"Quiz",correct:"Correct answer",simplify:"Make simpler",save:"Save draft",approve:"Approve and notify",
 approved:"Approved. Students will hear: New lesson from your teacher.",saved:"Draft saved",draft:"Draft",published:"Published",opened:"Opened",quizDone:"Finished quiz",of:"of",
 edit:"Edit",key:"Teacher key",login:"Sign in",wrongKey:"Wrong key",noDraft:"No draft open. Create a lesson first.",lessonTitle:"Lesson title",aiNote:"Note",pick:"Choose a class first",
-mostMissed:"Most missed question",gotWrong:"got it wrong",del:"Delete draft",confirmDel:"Delete this draft? This cannot be undone.",deleted:"Draft deleted"},
+mostMissed:"Most missed question",gotWrong:"got it wrong",del:"Delete draft",confirmDel:"Delete this draft? This cannot be undone.",deleted:"Draft deleted",
+copy:"Copy code",copied:"Code copied",braille:"The same code in braille, for students who type it on the braille keyboard.",find:"Search by name or ID",colName:"Name",colId:"ID",colJoined:"Joined",noJoined:"No one has joined yet.",noJoinedSub:"Read out the code, or add a student yourself.",noMatch:"No one matches that search."},
 sq:{classes:"Klasat",newl:"Mësim i ri",title:"Klasat e tua",sub:"Nxënësit bashkohen me kod, ose i shton ti me emër ose ID.",newClass:"Klasë e re",className:"Emri i klasës",code:"Kodi i bashkimit",students:"Nxënësit",lessons:"Mësimet",
 back:"Të gjitha klasat",addStu:"Shto një nxënës",name:"Emri i plotë",sid:"ID e nxënësit",add:"Shto",byCode:"u bashkua me kod",byTeacher:"shtuar nga ti",nonePub:"Ende pa mësime.",
 nlTitle:"Krijo një mësim",nlSub:"Ngarko një foto të faqes, ose ngjit tekstin. Ti rishikon gjithçka para se nxënësit ta dëgjojnë.",cls:"Klasa",lessonLang:"Gjuha e mësimit",photo:"Foto ose skedar .txt",or:"Ose ngjit tekstin",gen:"Gjenero draftin",generating:"Po lexoj dhe po shkruaj mësimin…",
 rvTitle:"Rishiko draftin",rvSub:"Ndrysho çdo gjë. Nxënësit nuk marrin asgjë pa miratimin tënd.",lesson:"Teksti i mësimit",quiz:"Kuizi",correct:"Përgjigjja e saktë",simplify:"Bëje më të thjeshtë",save:"Ruaj draftin",approve:"Mirato dhe njofto",
 approved:"U miratua. Nxënësit do të dëgjojnë: Mësim i ri nga mësuesi.",saved:"Drafti u ruajt",draft:"Draft",published:"Publikuar",opened:"E hapën",quizDone:"E mbaruan kuizin",of:"nga",
 edit:"Ndrysho",key:"Çelësi i mësuesit",login:"Hyr",wrongKey:"Çelës i gabuar",noDraft:"Asnjë draft i hapur. Krijo fillimisht një mësim.",lessonTitle:"Titulli i mësimit",aiNote:"Shënim",pick:"Zgjidh fillimisht një klasë",
-mostMissed:"Pyetja ku gabuan më shumë",gotWrong:"gabuan",del:"Fshi draftin",confirmDel:"Ta fshij këtë draft? Nuk mund të rikthehet.",deleted:"Drafti u fshi"}
+mostMissed:"Pyetja ku gabuan më shumë",gotWrong:"gabuan",del:"Fshi draftin",confirmDel:"Ta fshij këtë draft? Nuk mund të rikthehet.",deleted:"Drafti u fshi",
+copy:"Kopjo kodin",copied:"Kodi u kopjua",braille:"I njëjti kod në Braille, për nxënësit që e shkruajnë me tastierën Braille.",find:"Kërko me emër ose ID",colName:"Emri",colId:"ID",colJoined:"U bashkua",noJoined:"Ende askush nuk është bashkuar.",noJoinedSub:"Lexoje kodin me zë, ose shtoje vetë një nxënës.",noMatch:"Askush nuk përputhet me kërkimin."}
 };
 var L=localStorage.getItem("lang")||"en",KEY=sessionStorage.getItem("key")||"",view="classes",cid=null,draft=null,busy=false,poller=null,classesCache=[];
 function t(k){return T[L][k]||k}
@@ -95,6 +97,15 @@ function api(path,opt){
   return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw new Error(j.detail||("Error "+r.status));return j})})}
 function fail(e){toast(e.message||String(e))}
 function go(v,id){clearInterval(poller);view=v;if(id!==undefined)cid=id;render()}
+var BR={a:"1",b:"12",c:"14",d:"145",e:"15",f:"124",g:"1245",h:"125",i:"24",j:"245",k:"13",l:"123",m:"134",n:"1345",o:"135",p:"1234",q:"12345",r:"1235",s:"234",t:"2345",u:"136",v:"1236",w:"2456",x:"1346",y:"13456",z:"1356"};
+var DG="jabcdefghi"; /* in a class code the keyboard types a to j as 0 to 9, with no number sign */
+function brailleCells(code){
+ var xy={1:[14,14],2:[14,42],3:[14,70],4:[42,14],5:[42,42],6:[42,70]};
+ return String(code).split("").map(function(ch){
+  var k=/[0-9]/.test(ch)?DG[+ch]:ch.toLowerCase(),dots=BR[k];if(!dots)return"";
+  var c="";for(var d=1;d<=6;d++)c+='<circle cx="'+xy[d][0]+'" cy="'+xy[d][1]+'" r="9" fill="#0d0d0e"'+(dots.indexOf(d)>=0?"":' opacity=".13"')+'/>';
+  return '<div class="cell"><svg width="84" height="126" viewBox="0 0 56 84" aria-hidden="true">'+c+'</svg><span aria-hidden="true">'+esc(ch.toUpperCase())+'</span></div>'}).join("")}
+var studentsCache=[];
 function fmt(ts){var d=new Date(ts*1000);return d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}
 
 function nav(){
@@ -135,9 +146,15 @@ function lessonCard(l,total){
 function vClass(){
  api("/classes/"+cid).then(function(d){
   var c=d["class"];
-  $("app").innerHTML='<p><button class="btn sec" id="bk">'+t("back")+'</button></p><h1>'+esc(c.name)+'</h1><p class="sub">'+t("code")+': <span class="code">'+c.code+'</span></p>'+
-   '<div class="card"><h2>'+t("lessons")+'</h2><div id="les"></div><p><button class="btn" id="nl">'+t("newl")+'</button></p></div>'+
-   '<div class="card"><h2>'+t("students")+' (<span id="sc"></span>)</h2><div id="stu"></div><h2 style="margin-top:18px">'+t("addStu")+'</h2><div class="row"><input class="grow" id="sn" placeholder="'+t("name")+'" aria-label="'+t("name")+'"><input class="grow" id="si" placeholder="'+t("sid")+'" aria-label="'+t("sid")+'"><button class="btn" id="as">'+t("add")+'</button></div></div>';
+  $("app").innerHTML='<p style="margin:0 0 28px"><button class="btn sec" id="bk">'+t("back")+'</button></p><h1>'+esc(c.name)+'</h1><p class="sub">'+t("sub")+'</p>'+
+   '<div class="cols"><section class="codeblock" aria-labelledby="ch"><h2 id="ch">'+t("code")+'</h2><p class="num">'+esc(c.code)+'</p><div class="cells">'+brailleCells(c.code)+'</div><p>'+t("braille")+'</p><button class="btn" id="cp">'+t("copy")+'</button></section>'+
+   '<section aria-labelledby="sh"><div class="stuhead"><h2 id="sh">'+t("students")+' <span id="sc"></span></h2></div>'+
+   '<label for="q">'+t("find")+'</label><input class="search" id="q" type="search" autocomplete="off">'+
+   '<div class="led" aria-hidden="true"><span>'+t("colName")+'</span><span>'+t("colId")+'</span><span>'+t("colJoined")+'</span></div><div id="stu"></div>'+
+   '<h2 style="margin-top:36px">'+t("addStu")+'</h2><div class="row"><input class="grow" id="sn" placeholder="'+t("name")+'" aria-label="'+t("name")+'"><input class="grow" id="si" placeholder="'+t("sid")+'" aria-label="'+t("sid")+'"><button class="btn" id="as">'+t("add")+'</button></div></section></div>'+
+   '<h2>'+t("lessons")+'</h2><div id="les"></div><p><button class="btn" id="nl">'+t("newl")+'</button></p>';
+  $("cp").onclick=function(){(navigator.clipboard?navigator.clipboard.writeText(c.code):Promise.reject()).then(function(){toast(t("copied"))}).catch(function(){toast(c.code)})};
+  $("q").oninput=paintStudents;
   $("bk").onclick=function(){go("classes")};
   $("nl").onclick=function(){go("new")};
   $("as").onclick=function(){api("/classes/"+cid+"/students",{method:"POST",json:{name:$("sn").value,number:$("si").value}}).then(function(){$("sn").value="";$("si").value="";refresh()}).catch(fail)};
@@ -149,8 +166,12 @@ function paint(d){
  $("les").innerHTML=d.lessons.length?d.lessons.map(function(l){return lessonCard(l,d.students.length)}).join(""):'<p style="color:var(--mut)">'+t("nonePub")+'</p>';
  $("les").querySelectorAll("[data-del]").forEach(function(b){b.onclick=function(){if(!confirm(t("confirmDel")))return;api("/lessons/"+b.dataset.del,{method:"DELETE"}).then(function(){toast(t("deleted"));refresh()}).catch(fail)}});
  $("les").querySelectorAll("[data-edit]").forEach(function(b){b.onclick=function(){api("/lessons/"+b.dataset.edit).then(function(l){draft=l;go("review")}).catch(fail)}});
- $("sc").textContent=d.students.length;
- $("stu").innerHTML=d.students.map(function(s){return '<div class="stu"><span>'+esc(s.name||"—")+(s.number?' <span style="color:var(--mut)">#'+esc(s.number)+'</span>':'')+'</span><span style="color:var(--mut)">'+(s.how==="code"?t("byCode"):t("byTeacher"))+'</span></div>'}).join("")}
+ studentsCache=d.students;$("sc").textContent=d.students.length;paintStudents()}
+function paintStudents(){
+ var q=($("q")?$("q").value:"").trim().toLowerCase(),list=studentsCache.filter(function(s){return !q||((s.name||"")+" "+(s.number||"")).toLowerCase().indexOf(q)>=0});
+ $("stu").innerHTML=!studentsCache.length?'<div class="none"><p class="big">'+t("noJoined")+'</p><p style="color:var(--mut)">'+t("noJoinedSub")+'</p></div>':
+  !list.length?'<div class="none"><p style="color:var(--mut)">'+t("noMatch")+'</p></div>':
+  list.map(function(s){return '<div class="stu"><span>'+esc(s.name||"—")+'</span><span style="color:var(--mut)">'+esc(s.number||"—")+'</span><span style="color:var(--mut)">'+(s.how==="code"?t("byCode"):t("byTeacher"))+'</span></div>'}).join("")}
 
 function vNew(){
  api("/classes").then(function(cs){
