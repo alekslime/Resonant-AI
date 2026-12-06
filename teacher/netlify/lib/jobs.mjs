@@ -1,11 +1,11 @@
 // Runs one AI job (generate or simplify). Called from the background function.
 import crypto from "node:crypto";
-import { cleanDraft, gemini, generatePrompt, parseJson, plainDraft, simplifyPrompt } from "./draft.mjs";
+import { cleanDraft, generatePrompt, ollama, parseJson, plainDraft, simplifyPrompt } from "./draft.mjs";
 
 const uid = () => crypto.randomBytes(5).toString("hex");
 const now = () => Math.floor(Date.now() / 1000);
 
-export async function runJob(id, { store, llm = gemini, env = process.env }) {
+export async function runJob(id, { store, llm = ollama, env = process.env }) {
   const job = await store.get("jobs/" + id);
   if (!job || job.status !== "working") return; // already taken, or unknown
   job.status = "running";

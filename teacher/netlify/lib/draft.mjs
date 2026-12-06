@@ -1,4 +1,4 @@
-// Lesson draft helpers: prompt, JSON cleaning, plain fallback, Gemini call.
+// Lesson draft helpers: prompt, JSON cleaning, plain fallback, and the call to a local Ollama model.
 export const LAST = { en: "Key takeaway", sq: "Ideja kryesore" };
 export const LANG = { en: "English", sq: "Albanian" };
 
@@ -64,24 +64,40 @@ export function plainDraft(text, lang) {
   return { title: (sents[0] || "Lesson").slice(0, 60), sections: secs, quiz };
 }
 
-// Gemini REST call. image = {mime, base64} or null. Returns the model's text.
-export async function gemini(prompt, image, env = process.env) {
-  const key = env.GEMINI_API_KEY;
-  if (!key) throw new Error("no AI configured (set GEMINI_API_KEY in Netlify)");
-  const model = env.GEMINI_MODEL || "gemini-flash-latest";
-  const parts = [{ text: prompt }];
-  if (image) parts.push({ inline_data: { mime_type: image.mime, data: image.base64 } });
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: "POST",
-    headers: { "x-goog-api-key": key, "content-type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ parts }],
-      generationConfig: { responseMimeType: "application/json", temperature: 0.3 },
-    }),
-  });
-  if (!r.ok) throw new Error(`gemini ${r.status}: ${(await r.text()).slice(0, 200)}`);
-  const j = await r.json();
-  const out = j?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!out) throw new Error("gemini returned no text");
+// Calls a model on your own PC through Ollama. image = {mime, base64} or null. Returns the model's text.
+// OLLAMA_URL (default http://localhost:11434) and OLLAMA_MODEL (default qwen2.5vl:3b) can be set; nothing else is needed.
+// The answer is streamed, so a slow computer does not run into the request timeout while the model thinks.
+export async function ollama(prompt, image, env = process.env) {
+  const base = String(env.OLLAMA_URL || "http://localhost:11434").replace(/\/+$/, "");
+  const model = env.OLLAMA_MODEL || "qwen2.5vl:3b";
+  const message = { role: "user", content: prompt };
+  if (image) message.images = [image.base64];
+  let r;
+  try {
+    r = await fetch(`${base}/api/chat`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      signal: AbortSignal.timeout(14 * 60 * 1000),
+      body: JSON.stringify({ model, stream: true, format: "json", options: { temperature: 0.3 }, messages: [message] }),
+    });
+  } catch (e) {
+    throw new Error(`Ollama is not reachable at ${base} (${e.cause?.code || e.message}). Is it running?`);
+  }
+  if (!r.ok) throw new Error(`ollama ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  let out = "", buf = "";
+  const dec = new TextDecoder();
+  const take = (line) => {
+    if (!line.trim()) return;
+    const j = JSON.parse(line);
+    if (j.error) throw new Error("ollama: " + String(j.error).slice(0, 200));
+    out += j.message?.content || "";
+  };
+  for await (const chunk of r.body) {
+    buf += dec.decode(chunk, { stream: true });
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) { take(buf.slice(0, i)); buf = buf.slice(i + 1); }
+  }
+  take(buf);
+  if (!out.trim()) throw new Error("ollama returned no text");
   return out;
 }
