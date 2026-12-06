@@ -493,7 +493,7 @@ The table lives in `braille/BrailleCode.kt`. The touch logic (`ChordTracker`) is
 ## The teacher site
 
 <div align="center">
-  <img src="docs/teacher-flow.png" alt="From textbook page to student ear: teacher uploads, Gemini drafts, teacher approves, student listens, teacher sees results" width="100%">
+  <img src="docs/teacher-flow.png" alt="From textbook page to student ear: teacher uploads, a local model drafts, teacher approves, student listens, teacher sees results" width="100%">
 </div>
 
 <div align="center">
@@ -504,7 +504,7 @@ The table lives in `braille/BrailleCode.kt`. The touch logic (`ChordTracker`) is
 
 A small website for a teacher, in `teacher/`, deployed on Netlify (`netlify.toml` points at it). It is separate from the phone app and the PC agent, and optional: without it the app works as before.
 
-**What the teacher does.** Sign in with the teacher key, make a class (it gets a six-digit join code), then upload a photo of a textbook page or paste the text. Gemini writes a draft: five short sections for reading aloud and a three-question quiz. The teacher edits anything, can ask for simpler wording, and approves it. Nothing reaches students before that. A draft that is not wanted can be deleted; an approved lesson can no longer be edited or deleted. Without a Gemini key the site still makes a plain draft for the teacher to fill in.
+**What the teacher does.** Sign in with the teacher key, make a class (it gets a six-digit join code), then upload a photo of a textbook page or paste the text. A model running on your own PC through Ollama writes a draft: five short sections for reading aloud and a three-question quiz. The teacher edits anything, can ask for simpler wording, and approves it. Nothing reaches students before that. A draft that is not wanted can be deleted; an approved lesson can no longer be edited or deleted. When the site cannot reach a model, it still makes a plain draft for the teacher to fill in. A site deployed on Netlify cannot reach your PC, so the AI draft needs the site running on the PC itself (`npx netlify-cli dev`).
 
 **What the student does.** In the app, Settings, Join a class: the code, a name and the site address. Approved lessons then arrive in the Lessons list under "From your teacher", with the quiz in Quizzes, and Home announces them out loud. The app tells the site when a lesson is opened and how a quiz went.
 
@@ -512,9 +512,9 @@ A small website for a teacher, in `teacher/`, deployed on Netlify (`netlify.toml
 
 When the app is closed, Android checks the site about every 15 minutes (its shortest repeat, and only with a network) while a class is joined, and shows a notification for a new lesson (`content/TeacherBackground.kt`, WorkManager). On Android 13 and newer the app asks for notification permission once, right after joining. While the app is open it does not notify, because Home already speaks the news.
 
-To run your own copy, make a Netlify site from this repo and set `TEACHER_KEY` (what the teacher signs in with). `GEMINI_API_KEY` is optional, and `GEMINI_MODEL` changes the model (default `gemini-flash-latest`). Tests are plain Node and need no key: `npm test`.
+To run your own copy, make a Netlify site from this repo and set `TEACHER_KEY` (what the teacher signs in with). The AI is optional and local: the site asks Ollama at `http://localhost:11434` (change it with `OLLAMA_URL`) and uses `qwen2.5vl:3b` (change it with `OLLAMA_MODEL`). Reading a photo needs a model that can see pictures. Without a reachable model, pasted text still becomes a plain draft and you write the quiz. Tests are plain Node and need no key: `npm test`.
 
-Things to know: the class code is the only secret on the student side, so treat it like a password. Student names, opened times and quiz scores are stored on Netlify, and the photo or text goes to Google when Gemini is used, so the privacy note under "[Known prototype limitations](#known-prototype-limitations)" applies. The most-missed question counts each student's latest try, and only students whose app is recent enough to send it.
+Things to know: the class code is the only secret on the student side, so treat it like a password. Student names, opened times and quiz scores are stored on Netlify, and photos and text stay on your own network when the local model drafts them, so the privacy note under "[Known prototype limitations](#known-prototype-limitations)" applies. The most-missed question counts each student's latest try, and only students whose app is recent enough to send it.
 
 <div align="center">
   <img src="docs/divider.png" width="80" alt="">
