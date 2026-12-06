@@ -49,7 +49,10 @@ label{display:block;font-weight:700;color:var(--mut);margin:14px 0 6px}
 .codeblock .btn:focus-visible{outline-color:#0d0d0e}
 .stuhead{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
 .stuhead h2{font-size:clamp(32px,5vw,44px);letter-spacing:-.04em;margin:0}.stuhead h2 span{color:var(--acc)}
-.search{border:0;border-bottom:3px solid var(--ink);border-radius:0;background:transparent;padding:10px 0;font-size:22px;font-weight:700}
+.search{font-size:20px;font-weight:700;padding:12px 14px}
+input[type=file]{padding:8px}
+input[type=file]::file-selector-button{font:inherit;font-weight:700;color:var(--ink);background:transparent;border:2px solid var(--ink);border-radius:4px;padding:8px 16px;margin-right:14px;cursor:pointer}
+input[type=file]::file-selector-button:hover{color:var(--acc);border-color:var(--acc)}
 .warn{border-left:5px solid var(--bad);padding:8px 12px;background:var(--card);margin-bottom:12px}
 .bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0}.bar>i{display:block;height:100%;background:var(--ok)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:6px;font-weight:700;z-index:5;max-width:90vw}
@@ -149,7 +152,7 @@ function vClass(){
   $("app").innerHTML='<p style="margin:0 0 28px"><button class="btn sec" id="bk">'+t("back")+'</button></p><h1>'+esc(c.name)+'</h1><p class="sub">'+t("sub")+'</p>'+
    '<div class="cols"><section class="codeblock" aria-labelledby="ch"><h2 id="ch">'+t("code")+'</h2><p class="num">'+esc(c.code)+'</p><div class="cells">'+brailleCells(c.code)+'</div><p>'+t("braille")+'</p><button class="btn" id="cp">'+t("copy")+'</button></section>'+
    '<section aria-labelledby="sh"><div class="stuhead"><h2 id="sh">'+t("students")+' <span id="sc"></span></h2></div>'+
-   '<label for="q">'+t("find")+'</label><input class="search" id="q" type="search" autocomplete="off">'+
+   '<label for="q">'+t("find")+'</label><input class="search" id="q" type="search" autocomplete="off" placeholder="'+t("colName")+' / '+t("colId")+'">'+
    '<div class="led" aria-hidden="true"><span>'+t("colName")+'</span><span>'+t("colId")+'</span><span>'+t("colJoined")+'</span></div><div id="stu"></div>'+
    '<h2 style="margin-top:36px">'+t("addStu")+'</h2><div class="row"><input class="grow" id="sn" placeholder="'+t("name")+'" aria-label="'+t("name")+'"><input class="grow" id="si" placeholder="'+t("sid")+'" aria-label="'+t("sid")+'"><button class="btn" id="as">'+t("add")+'</button></div></section></div>'+
    '<h2>'+t("lessons")+'</h2><div id="les"></div><p><button class="btn" id="nl">'+t("newl")+'</button></p>';
