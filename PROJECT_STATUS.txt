@@ -143,19 +143,21 @@ it, and watch which students opened it. Students use the Android app, not the we
   teacher/static/index.html (teacher page), teacher/static/student.html (test page only),
   teacher/netlify/functions/api.mjs and ai-background.mjs, teacher/netlify/lib/*.mjs,
   teacher/test/api.test.mjs.
-- Storage is Netlify Blobs. The AI is Gemini over REST (GEMINI_API_KEY, optional
-  GEMINI_MODEL), run as a background function; the page polls /api/jobs/<id>. With no key
-  or a failed call the teacher gets a plain draft (text split into 5 parts, empty quiz)
-  and a note saying why.
-- Env vars are set in Netlify, never in git: TEACHER_KEY (the teacher password) and
-  GEMINI_API_KEY. The class code (6 digits) is the only secret on the student side.
+- Storage is Netlify Blobs. The AI is a local Ollama model (OLLAMA_URL, default
+  localhost:11434; OLLAMA_MODEL, default qwen2.5vl:3b), run as a background function; the
+  page polls /api/jobs/<id>. With no reachable model or a failed call the teacher gets a
+  plain draft (text split into 5 parts, empty quiz) and a note saying why. A site deployed on
+  Netlify cannot reach the PC, so the AI draft works only when the site runs on the PC
+  (npx netlify-cli dev, with a .env that is git-ignored).
+- Env vars are set in Netlify, never in git: TEACHER_KEY (the teacher password). The
+  class code (6 digits) is the only secret on the student side.
 
 - Content rules kept: 5 sections, last one "Key takeaway" (Albanian: "Ideja kryesore"),
   short sentences, numbers as words, nothing reaches students before the teacher
   approves, an approved lesson cannot be edited. Teacher page is in Albanian and English.
 - netlify.toml has an ignore rule: a push that only changes app/ does not deploy. Keep it.
 - Tested: 4 Node tests of the API logic (in-memory store, fake AI). NOT tested: a real
-  Gemini lesson, a photo upload, approve and the live counters on the deployed site, the
+  local-model lesson, a photo upload, approve and the live counters on the deployed site, the
   background function and Blobs. Signing in on the deployed site works (2026-12-04).
 
 ----------------------------------------------------------------------
