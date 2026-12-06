@@ -29,3 +29,5 @@ app/src/main/cpp/whisper.cpp
 
 node_modules/
 .netlify/
+
+.env
