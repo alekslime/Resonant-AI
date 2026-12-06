@@ -54,7 +54,7 @@ Resonant takes the screen out of the equation. There is nothing to find. Gesture
 
 
 <div align="center">
-  <img src="docs/feedback-signals" alt="Every action answers three ways: speech, a vibration pattern and a tone. Quiz options are counted, pitch shows direction" width="100%">
+  <img src="docs/feedback-signals.png" alt="Every action answers three ways: speech, a vibration pattern and a tone. Quiz options are counted, pitch shows direction" width="100%">
 </div>
 
 <div align="center">
@@ -109,7 +109,7 @@ A native Android (Kotlin + Jetpack Compose) prototype demonstrating a non-spatia
 No auth, no database. Lessons, Quiz and Settings are fully local, and so is your own material (kept as plain files in the app's storage). The built-in content is hardcoded. Chat and picture descriptions are the exceptions: they send what you say, your chosen material and the pictures you add to an Ollama server on your own network. Live voice also relays audio through LiveKit's free cloud tier between the phone and your PC (see "[Live mode](#live-mode-talk-to-your-pc)"). Two options send data to outside services, and neither is on by default. Hosted voice (always used for Albanian and language auto-detect): your speech, its transcript and the replies go through LiveKit Inference to the speech and language model providers behind it. With `HOSTED_TTS=edge:...` (Microsoft's Albanian voices), the text of each reply goes to Microsoft's online voice service instead of LiveKit's voice. The optional cloud model (`CLOUD_API_KEY`): your questions and your chosen material go to the Meta Model API. Services on a free tier may use what you send to improve their products, so check each provider's terms and do not use real student recordings or private material with them. Nothing else leaves your network.
 
 <div align="center">
-  <img src="docs/privacy-map" alt="Where your data goes: on the phone, on your own network, and the optional outside services" width="100%">
+  <img src="docs/privacy-map.png" alt="Where your data goes: on the phone, on your own network, and the optional outside services" width="100%">
 </div>
 
 
@@ -265,7 +265,7 @@ A different Wi-Fi means a different address, and rebuilding at a venue is not an
 ### When the AI server is down
 
 <div align="center">
-  <img src="docs/fallbacks" alt="When something is missing: answers fall back from the live agent to Ollama to the lesson, speech recognition from Whisper to the Android recognizer, and picture descriptions to words only" width="100%">
+  <img src="docs/fallbacks.png" alt="When something is missing: answers fall back from the live agent to Ollama to the lesson, speech recognition from Whisper to the Android recognizer, and picture descriptions to words only" width="100%">
 </div>
 
 A dead server shouldn't end a demo. When Chat opens it checks the server (after the greeting, never over it):
@@ -493,7 +493,7 @@ The table lives in `braille/BrailleCode.kt`. The touch logic (`ChordTracker`) is
 ## The teacher site
 
 <div align="center">
-  <img src="docs/teacher-flow" alt="From textbook page to student ear: teacher uploads, Gemini drafts, teacher approves, student listens, teacher sees results" width="100%">
+  <img src="docs/teacher-flow.png" alt="From textbook page to student ear: teacher uploads, Gemini drafts, teacher approves, student listens, teacher sees results" width="100%">
 </div>
 
 <div align="center">
