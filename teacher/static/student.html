@@ -2,16 +2,36 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Resonant student (test page)</title>
 <style>
-body{font:18px/1.5 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:20px;background:#f6f4ef;color:#141414}
-input,button{font:inherit;padding:10px;margin:4px 0;width:100%;box-sizing:border-box}
-button{background:#ffae00;border:2px solid #141414;font-weight:700;border-radius:8px;cursor:pointer}
-.card{background:#fff;border:1px solid #d9d4c8;border-radius:10px;padding:14px;margin:10px 0}
+:root{color-scheme:dark;--bg:#0d0d0e;--card:#151514;--ink:#f2f0ea;--mut:#a19f98;--line:#2b2a28;--acc:#ffae00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif}
+header{padding:20px max(20px,calc((100% - 640px)/2));border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:20px;letter-spacing:-.3px}.logo span{color:var(--mut)}
+main{max-width:640px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:clamp(40px,12vw,64px);line-height:.98;letter-spacing:-.035em;font-weight:800;margin:0 0 14px;overflow-wrap:anywhere}
+h3{font-size:20px;font-weight:800;margin:20px 0 4px}
+.sub{color:var(--mut);margin:0 0 28px}
+input,button{font:inherit;display:block;width:100%;margin:8px 0}
+input{color:var(--ink);background:var(--bg);border:2px solid #3a3935;border-radius:4px;padding:12px}
+input::placeholder{color:#8e8c85;opacity:1}
+button{min-height:52px;padding:8px 22px;background:var(--acc);color:#0d0d0e;border:3px solid var(--acc);border-radius:4px;font-weight:700;cursor:pointer}
+button:hover:not(:disabled){filter:brightness(1.1)}button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+#who{font:700 13px ui-monospace,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);padding-bottom:10px;border-bottom:1px solid var(--line)}
+#msg{color:var(--acc);font-weight:700;min-height:1.5em}
+.card{border-bottom:1px solid var(--line);padding:22px 0}
+.card b{font-size:26px;letter-spacing:-.02em;line-height:1.2}
+.card p{margin:0 0 8px}
+.card button{margin-top:14px}
 </style></head><body>
+<header><div class="logo">Resonant <span>/ Student</span></div></header>
+<main>
 <h1>Resonant student</h1>
-<p>Test page for the demo without the phone. The real app does the same through the API.</p>
-<div id="join"><input id="code" placeholder="Class code" inputmode="numeric"><input id="name" placeholder="Your name"><input id="num" placeholder="Student number (optional)"><button id="go">Join</button></div>
+<p class="sub">Test page for the demo without the phone. The real app does the same through the API.</p>
+<div id="join"><input id="code" placeholder="Class code" aria-label="Class code" inputmode="numeric" autocomplete="off"><input id="name" placeholder="Your name" aria-label="Your name" autocomplete="name"><input id="num" placeholder="Student number (optional)" aria-label="Student number (optional)" autocomplete="off"><button id="go">Join</button></div>
 <div id="main" hidden><p id="who"></p><div id="list"></div></div>
 <p id="msg" role="status"></p>
+</main>
 <script>
 var sid=localStorage.getItem("sid"),after=0,seen={};
 function $(i){return document.getElementById(i)}
