@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { makeHandler } from "../netlify/lib/core.mjs";
 import { runJob } from "../netlify/lib/jobs.mjs";
+import { ollama } from "../netlify/lib/draft.mjs";
 
 function memStore() {
   const m = new Map(), b = new Map();
@@ -177,4 +178,45 @@ test("a draft can be deleted; an approved lesson cannot", async () => {
   assert.equal((await call("DELETE", `/lessons/${a.id}`)).status, 409);
   assert.equal((await call("GET", `/lessons/${a.id}`)).status, 200);
   assert.equal((await call("DELETE", `/lessons/nope`)).status, 404);
+});
+
+function ndjson(...objs) {
+  const enc = new TextEncoder();
+  return new ReadableStream({ start(c) { for (const o of objs) c.enqueue(enc.encode(JSON.stringify(o) + "\n")); c.close(); } });
+}
+
+test("local model: asks Ollama for JSON with the picture, joins the streamed reply", async () => {
+  const seen = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    seen.push({ url, init });
+    return new Response(ndjson({ message: { content: "{\"a\":" } }, { message: { content: "1}" } }, { done: true }), { status: 200 });
+  };
+  try {
+    const env = { OLLAMA_URL: "http://pc.test:11434/", OLLAMA_MODEL: "m" };
+    assert.equal(await ollama("hello", { mime: "image/png", base64: "QUJD" }, env), "{\"a\":1}");
+    assert.equal(seen[0].url, "http://pc.test:11434/api/chat");
+    const body = JSON.parse(seen[0].init.body);
+    assert.deepEqual([body.model, body.format, body.stream], ["m", "json", true]);
+    assert.deepEqual(body.messages[0].images, ["QUJD"]);
+    await ollama("text only", null, {});
+    const b2 = JSON.parse(seen[1].init.body);
+    assert.equal(seen[1].url, "http://localhost:11434/api/chat"); // defaults
+    assert.equal(b2.model, "qwen2.5vl:3b");
+    assert.equal(b2.messages[0].images, undefined);
+  } finally { globalThis.fetch = real; }
+});
+
+test("local model: a missing model, a stream error and an unreachable PC give plain errors", async () => {
+  const real = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => new Response("{\"error\":\"model 'x' not found\"}", { status: 404 });
+    await assert.rejects(() => ollama("x", null, {}), /ollama 404.*not found/);
+    globalThis.fetch = async () => new Response(ndjson({ error: "out of memory" }), { status: 200 });
+    await assert.rejects(() => ollama("x", null, {}), /out of memory/);
+    globalThis.fetch = async () => new Response(ndjson({ done: true }), { status: 200 });
+    await assert.rejects(() => ollama("x", null, {}), /no text/);
+    globalThis.fetch = async () => { throw Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNREFUSED" } }); };
+    await assert.rejects(() => ollama("x", null, {}), /not reachable.*ECONNREFUSED/);
+  } finally { globalThis.fetch = real; }
 });
