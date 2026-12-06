@@ -5,45 +5,61 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Resonant Teacher</title>
 <style>
-:root{--bg:#f6f4ef;--card:#fff;--ink:#141414;--mut:#6b675f;--line:#d9d4c8;--acc:#ffae00;--ok:#1b7a43;--bad:#b3261e}
-@media (prefers-color-scheme:dark){:root{--bg:#121212;--card:#1c1c1c;--ink:#f1efe9;--mut:#a29d92;--line:#363330;--ok:#5fd18a;--bad:#ff8a80}}
+:root{color-scheme:dark;--bg:#0d0d0e;--card:#151514;--ink:#f2f0ea;--mut:#a19f98;--line:#2b2a28;--acc:#ffae00;--ok:#6fd49a;--bad:#ff8a80}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif}
-header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:2px solid #141414;background:var(--acc);color:#141414;flex-wrap:wrap}
-.logo{font-weight:800;font-size:20px}
-nav{display:flex;gap:6px;margin-left:12px}
-header button{background:transparent;border:2px solid transparent;color:inherit;font:inherit;font-weight:600;padding:6px 12px;border-radius:8px;cursor:pointer}
-header button.on{border-color:#141414;background:rgba(255,255,255,.35)}
-.lang{margin-left:auto;display:flex;gap:4px}
-main{max-width:980px;margin:0 auto;padding:24px 20px 80px}
-h1{font-size:28px;margin:0 0 4px}h2{font-size:20px;margin:0 0 10px}
-.sub{color:var(--mut);margin:0 0 20px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:14px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:22px max(20px,calc((100% - 1240px)/2));border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{font-weight:800;font-size:20px;letter-spacing:-.3px}.logo span{color:var(--mut)}
+nav{display:flex;gap:26px;margin-left:auto}
+header button{background:transparent;border:0;border-radius:0;color:var(--ink);font:inherit;font-weight:700;padding:8px 0;cursor:pointer;text-underline-offset:8px;text-decoration-thickness:3px}
+header button:hover{color:var(--acc)}header button.on{color:var(--acc);text-decoration:underline}
+.lang{display:flex;gap:4px;margin-left:12px}.lang button{padding:8px 10px;color:var(--mut)}.lang button.on{color:var(--acc)}
+main{max-width:1240px;margin:0 auto;padding:48px 20px 96px}
+h1{font-size:clamp(44px,8vw,88px);line-height:.98;letter-spacing:-.035em;font-weight:800;margin:0 0 14px;overflow-wrap:anywhere}
+h2{font-size:22px;font-weight:800;letter-spacing:-.01em;margin:0 0 12px}
+.sub{color:var(--mut);font-size:20px;max-width:620px;margin:0 0 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:22px;margin-bottom:16px}
 .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.grow{flex:1;min-width:160px}
-.btn{font:inherit;font-weight:700;padding:10px 18px;border-radius:8px;border:2px solid var(--ink);background:var(--acc);color:#141414;cursor:pointer}
-.btn.sec{background:transparent;color:var(--ink)}.btn:disabled{opacity:.5;cursor:default}
-button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-input,textarea,select{font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
+.btn{font:inherit;font-weight:700;min-height:48px;padding:8px 22px;border-radius:4px;border:3px solid var(--acc);background:var(--acc);color:#0d0d0e;cursor:pointer}
+.btn.sec{background:transparent;color:var(--ink);border-color:var(--ink)}.btn:disabled{opacity:.5;cursor:default}
+.btn:hover:not(:disabled){filter:brightness(1.1)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+input,textarea,select{font:inherit;color:var(--ink);background:var(--bg);border:2px solid #3a3935;border-radius:4px;padding:10px 12px;width:100%}
+input::placeholder,textarea::placeholder{color:#8e8c85;opacity:1}
 textarea{resize:vertical;min-height:84px}
-label{display:block;font-weight:600;margin:12px 0 5px}
-.cls{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;color:inherit;font:inherit;cursor:pointer}
-.cls:hover{border-color:var(--ink)}
-.code{font-family:ui-monospace,Consolas,monospace;font-weight:700;background:var(--bg);border:1px dashed var(--ink);border-radius:6px;padding:3px 9px;font-size:1.1em;letter-spacing:2px}
-.tag{font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px;border:1.5px solid var(--ink)}.tag.ok{border-color:var(--ok);color:var(--ok)}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.split{grid-template-columns:1fr}}
+label{display:block;font-weight:700;color:var(--mut);margin:14px 0 6px}
+.cls{display:flex;width:100%;justify-content:space-between;align-items:center;gap:16px;text-align:left;color:inherit;font:inherit;cursor:pointer;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:24px 0;margin:0}
+.cls:hover b{color:var(--acc)}.cls b{font-size:28px;letter-spacing:-.02em}
+.code{font-family:ui-monospace,Consolas,monospace;font-weight:700;color:var(--acc);letter-spacing:.2em;font-size:1.2em}
+.tag{font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;border:2px solid var(--mut);color:var(--mut)}.tag.ok{border-color:var(--ok);color:var(--ok)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:24px}@media(max-width:760px){.split{grid-template-columns:1fr}}
 .q{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
-.opt{display:flex;gap:8px;align-items:center;margin:6px 0}.opt input[type=radio]{width:22px;height:22px;accent-color:var(--ink);flex:none}
-.stu{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.opt{display:flex;gap:8px;align-items:center;margin:6px 0}.opt input[type=radio]{width:24px;height:24px;accent-color:var(--acc);flex:none}
+.stu{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;padding:16px 0;border-bottom:1px solid var(--line)}
+.led{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;padding:26px 0 10px;border-bottom:1px solid var(--line);font:700 13px ui-monospace,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.none{padding:26px 0 8px}.none p{margin:0}.none .big{font-size:28px;font-weight:800;letter-spacing:-.02em;margin-bottom:4px}
+.cols{display:grid;grid-template-columns:400px 1fr;gap:56px;align-items:start;margin-bottom:56px}@media(max-width:960px){.cols{grid-template-columns:1fr;gap:40px}}
+.codeblock{background:var(--acc);color:#0d0d0e;border-radius:6px;padding:28px}
+.codeblock h2{font-size:15px;letter-spacing:.14em;text-transform:uppercase;margin:0 0 4px}
+.codeblock .num{font:700 40px ui-monospace,Consolas,monospace;letter-spacing:.15em;margin:0 0 24px}
+.codeblock p{margin:0 0 22px;font-weight:700}
+.cells{display:grid;grid-template-columns:repeat(3,84px);gap:22px 18px;justify-content:space-between;margin-bottom:26px}
+.cell{display:flex;flex-direction:column;align-items:center;gap:6px}.cell span{font:700 20px ui-monospace,Consolas,monospace}
+.codeblock .btn{background:#0d0d0e;color:var(--acc);border-color:#0d0d0e}
+.codeblock .btn:focus-visible{outline-color:#0d0d0e}
+.stuhead{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.stuhead h2{font-size:clamp(32px,5vw,44px);letter-spacing:-.04em;margin:0}.stuhead h2 span{color:var(--acc)}
+.search{border:0;border-bottom:3px solid var(--ink);border-radius:0;background:transparent;padding:10px 0;font-size:22px;font-weight:700}
 .warn{border-left:5px solid var(--bad);padding:8px 12px;background:var(--card);margin-bottom:12px}
 .bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0}.bar>i{display:block;height:100%;background:var(--ok)}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:10px;font-weight:600;z-index:5;max-width:90vw}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:6px;font-weight:700;z-index:5;max-width:90vw}
 .spin{display:inline-block;width:16px;height:16px;border:3px solid currentColor;border-top-color:transparent;border-radius:50%;animation:s .8s linear infinite;vertical-align:-3px;margin-right:8px}
 @keyframes s{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
 </style>
 </head>
 <body>
 <header>
-  <span class="logo">Resonant</span>
+  <span class="logo">Resonant <span>/ Teacher</span></span>
   <nav id="nav"></nav>
   <div class="lang"><button id="l-sq">SQ</button><button id="l-en">EN</button></div>
 </header>
@@ -51,7 +67,7 @@ label{display:block;font-weight:600;margin:12px 0 5px}
 <div id="toast" class="toast" hidden role="status"></div>
 <script>
 var T={
-en:{classes:"Classes",newl:"New lesson",title:"Your classes",sub:"Students join with the code, or you add them by name or ID.",newClass:"New class",className:"Class name",code:"Join code",students:"Students",lessons:"Lessons",
+en:{classes:"Classes",newl:"New lesson",title:"Your Classes",sub:"Students join with the code, or you add them by name or ID.",newClass:"New class",className:"Class name",code:"Join code",students:"Students",lessons:"Lessons",
 back:"All classes",addStu:"Add a student",name:"Full name",sid:"Student ID",add:"Add",byCode:"joined by code",byTeacher:"added by you",nonePub:"No lessons yet.",
 nlTitle:"Create a lesson",nlSub:"Upload a photo of the page, or paste the text. You review everything before students hear it.",cls:"Class",lessonLang:"Lesson language",photo:"Photo or .txt file",or:"Or paste text",gen:"Generate draft",generating:"Reading and writing the lesson…",
 rvTitle:"Review the draft",rvSub:"Edit anything. Students get nothing until you approve.",lesson:"Lesson text",quiz:"Quiz",correct:"Correct answer",simplify:"Make simpler",save:"Save draft",approve:"Approve and notify",
@@ -99,8 +115,8 @@ function render(){
 function vClasses(){
  api("/classes").then(function(cs){classesCache=cs;
   var h='<h1>'+t("title")+'</h1><p class="sub">'+t("sub")+'</p>';
-  cs.forEach(function(c){h+='<button class="card cls" data-id="'+c.id+'"><span><b>'+esc(c.name)+'</b><br><span style="color:var(--mut)">'+c.students+' '+t("students").toLowerCase()+' · '+c.lessons+' '+t("lessons").toLowerCase()+'</span></span><span class="code">'+c.code+'</span></button>'});
-  h+='<div class="card"><div class="row"><input class="grow" id="ncn" placeholder="'+t("className")+'" aria-label="'+t("className")+'"><button class="btn" id="mk">'+t("newClass")+'</button></div></div>';
+  cs.forEach(function(c){h+='<button class="cls" data-id="'+c.id+'"><span><b>'+esc(c.name)+'</b><br><span style="color:var(--mut)">'+c.students+' '+t("students").toLowerCase()+' · '+c.lessons+' '+t("lessons").toLowerCase()+'</span></span><span class="code">'+c.code+'</span></button>'});
+  h+='<div class="card" style="margin-top:32px"><div class="row"><input class="grow" id="ncn" placeholder="'+t("className")+'" aria-label="'+t("className")+'"><button class="btn" id="mk">'+t("newClass")+'</button></div></div>';
   $("app").innerHTML=h;
   $("app").querySelectorAll(".cls").forEach(function(b){b.onclick=function(){go("class",b.dataset.id)}});
   $("mk").onclick=function(){api("/classes",{method:"POST",json:{name:$("ncn").value}}).then(function(){vClasses()}).catch(fail)}}).catch(fail)}
